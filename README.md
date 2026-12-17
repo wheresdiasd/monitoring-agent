@@ -101,6 +101,7 @@ You need [uv](https://docs.astral.sh/uv/), a LangSmith API key, an OpenRouter AP
 ```bash
 git clone https://github.com/wheresdiasd/monitoring-agent.git
 cd monitoring-agent
+git config core.hooksPath .githooks
 uv sync
 cp .env.example .env
 ```
@@ -146,6 +147,23 @@ uv run top_runs.py
 - **Visitors' questions aren't stored.** The conversation stays in the browser tab, and tracing is always off in the web version. The model provider still receives each question.
 - **Limits:** 50 questions a day in total and 10 per visitor by default, 500 characters per question, and 3 answers at a time. The counts reset at midnight UTC or when the server restarts.
 - **Small surface:** the server has one useful address, `/api/chat`. It accepts plain text only, so a visitor can't forge tool results or replace the instructions. Error details never reach the page.
+
+## What goes in git
+
+| Commit | Keep local |
+|---|---|
+| Code, `Dockerfile` and `compose.yaml` | `.env`, with your API keys and the tunnel token |
+| `.env.example`, with placeholders only | SSH keys and any other key files |
+| Lock files (`uv.lock`, `pnpm-lock.yaml`), so everyone gets the same versions | Logs and local data |
+| Documentation and screenshots, once checked for private details | Anything rebuilt on each machine: `.venv`, `node_modules`, `out` |
+
+`.gitignore` covers the right-hand column. A check also stops any commit that seems to contain a key. Turn it on once after cloning:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+It only recognizes common key formats, so still look at what you're committing. If a key is ever pushed, cancel it and create a new one. Deleting it from the file isn't enough, because it stays in the history.
 
 ## Known limits
 

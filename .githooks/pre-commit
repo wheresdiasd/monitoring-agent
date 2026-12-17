@@ -1,0 +1,18 @@
+#!/bin/sh
+# Stops a commit that contains a settings file or something that looks like a key.
+# Turn it on once per copy of the repo:  git config core.hooksPath .githooks
+
+files=$(git diff --cached --name-only --diff-filter=ACMR |
+  grep -E '(^|/)\.env($|\.)|\.(pem|key)$' | grep -v '\.env\.example$')
+
+# OpenRouter, Anthropic, OpenAI, LangSmith, GitHub, AWS and Google keys,
+# Cloudflare Tunnel tokens, and private keys.
+pattern='sk-[A-Za-z0-9_-]{20,}|lsv2_[a-z]+_[A-Za-z0-9]{8,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|AIza[A-Za-z0-9_-]{30,}|eyJhIjoi[A-Za-z0-9+/=_-]{20,}|BEGIN [A-Z ]*PRIVATE KEY'
+keys=$(git diff --cached --name-only --diff-filter=ACMR -G"$pattern")
+
+if [ -n "$files$keys" ]; then
+  echo "Commit stopped. These files may contain secrets:" >&2
+  printf '%s\n' "$files" "$keys" | sort -u | sed '/^$/d; s/^/  /' >&2
+  echo "Move the secret to .env, or unstage the file with: git restore --staged <file>" >&2
+  exit 1
+fi

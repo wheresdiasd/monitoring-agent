@@ -1,5 +1,21 @@
+# Secrets: never commit these. .env.example has placeholders only.
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local data and logs
+*.log
+.langgraph_api/
+
+# Rebuilt on each machine
 .venv/
 __pycache__/
 .ruff_cache/
-.langgraph_api/
+.pytest_cache/
+
+# Editors and macOS
+.DS_Store
+.idea/
+.vscode/
