@@ -6,9 +6,11 @@ The goal is an agent that answers questions about your own LangSmith runs, such 
 
 ## Status
 
-- [ ] `top_runs`: rank recent runs by tokens, cost or latency
-- [ ] Connect `top_runs` to a deep agent
+- [x] `top_runs`: rank recent runs by tokens, cost or latency
+- [x] Connect `top_runs` to a deep agent, with a terminal chat
+- [ ] `list_projects`: let the agent choose which project to look at
 - [ ] `get_run_details`: explain why one run was expensive
+- [ ] A web chat page
 
 ## The design of `top_runs`
 
@@ -24,7 +26,7 @@ It looks at root runs only, meaning whole agent runs, and includes the tokens us
 
 ## Run it
 
-You need [uv](https://docs.astral.sh/uv/), a LangSmith API key and some agent runs from the past week.
+You need [uv](https://docs.astral.sh/uv/), a LangSmith API key, an OpenRouter API key and some agent runs from the past week.
 
 ```bash
 uv sync
@@ -34,10 +36,22 @@ uv sync
 cp .env.example .env
 ```
 
-Put your keys in `.env`, then fill in the four TODOs in `top_runs.py` and run it:
+Put your keys in `.env`. If your runs aren't in the course's project, set `MONITORED_PROJECT` too.
+
+Chat with the agent:
+
+```bash
+uv run agent.py
+```
+
+Or call the tool directly, with no model involved:
 
 ```bash
 uv run top_runs.py
 ```
 
-The output contains real details from your LangSmith account, so check it before sharing it.
+## What the agent can see
+
+`top_runs` returns each run's ID, name, status, start time, tokens, cost and latency. It doesn't return prompts, answers or API keys. Deep Agents also adds file tools, which here work on an empty in-memory space and not on your disk.
+
+Those run details are sent to the model provider, so check that you're happy with that before using real work data.

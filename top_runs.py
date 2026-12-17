@@ -20,8 +20,10 @@ load_dotenv()
 # ---------------------------------------------------------------- given to you
 
 
-def fetch_runs(days: int, status: str) -> list:
-    """Get every agent run from the last `days` days. LangSmith can't sort them.
+def fetch_runs(days: int, status: str, sort_by: str) -> list:
+    """Get the top 10 agent runs from the last `days` days, ranked by `sort_by`.
+
+    LangSmith can't sort by these fields, so we fetch every run and sort here.
 
     Each run has: id, name, start_time, status, total_tokens, total_cost,
     latency_seconds. Tokens and cost can be None when nothing was recorded.
@@ -30,7 +32,7 @@ def fetch_runs(days: int, status: str) -> list:
     async def query():
         client = Client()
         project = await client.aread_project(
-            project_name=os.getenv("LANGSMITH_PROJECT", "default")
+            project_name=os.getenv("MONITORED_PROJECT", "lca-deepagents-development")
         )
         filters = {} if status == "any" else {"has_error": status == "error"}
         runs = client.runs.query(
@@ -45,7 +47,10 @@ def fetch_runs(days: int, status: str) -> list:
             page_size=1000,
             **filters,
         )
-        return [run async for run in runs]
+        all_runs = [run async for run in runs]
+        field = {"tokens": "total_tokens", "cost": "total_cost", "latency": "latency_seconds"}[sort_by]
+        ranked = sorted(all_runs, key=lambda run: getattr(run, field) or 0, reverse=True)[:10]
+        return ranked
 
     return asyncio.run(query())
 
@@ -55,18 +60,34 @@ def fetch_runs(days: int, status: str) -> list:
 
 @tool
 def top_runs(
-    sort_by: str = "tokens",  # TODO 1: allow only tokens, cost or latency
+    sort_by: Literal["tokens", "cost", "latency"] = "tokens",
     status: Literal["any", "success", "error"] = "any",
     days: int = 7,
 ) -> str:
-    """TODO 2: say what this returns, and when the model should use it."""
-    runs = fetch_runs(days, status)
+    """List my top 10 agent runs, ranked by tokens, cost or latency, highest first.
 
-    # TODO 3: sort runs by the chosen metric, biggest first, and keep 10.
+    Use this when the user asks which runs used the most tokens, cost the most
+    or took the longest. To look only at failed runs, set status to "error".
+    Each line starts with the run ID in square brackets.
 
-    # TODO 4: return one line of text per run. Which facts does the model need
-    # to answer "which run used the most tokens?" and to look that run up later?
-    raise NotImplementedError("Fill in TODO 3 and TODO 4")
+    Args:
+        sort_by: What to rank by.
+        status: Which runs to include.
+        days: How many days back from now to look.
+    """
+    runs = fetch_runs(days, status, sort_by)
+
+    def describe(run) -> str:
+        # None means LangSmith has no figure, which is not the same as zero.
+        tokens = "unknown" if run.total_tokens is None else run.total_tokens
+        cost = "unknown" if run.total_cost is None else f"${run.total_cost:.4f}"
+        latency = "unknown" if run.latency_seconds is None else f"{run.latency_seconds:.2f}s"
+        return (
+            f"[{run.id}] {run.name} ({run.status}) started {run.start_time.isoformat()}, "
+            f"tokens: {tokens}, cost: {cost}, latency: {latency}"
+        )
+
+    return "\n".join(describe(run) for run in runs)
 
 
 if __name__ == "__main__":
