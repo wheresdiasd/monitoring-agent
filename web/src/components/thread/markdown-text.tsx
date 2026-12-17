@@ -1,70 +1,9 @@
-"use client";
-
 import "./markdown-styles.css";
 
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import rehypeKatex from "rehype-katex";
-import remarkMath from "remark-math";
-import { FC, memo, useState } from "react";
-import { CheckIcon, CopyIcon } from "lucide-react";
-import { SyntaxHighlighter } from "@/components/thread/syntax-highlighter";
-
-import { TooltipIconButton } from "@/components/thread/tooltip-icon-button";
+import { memo } from "react";
 import { cn } from "@/lib/utils";
-import { OUTPUT_PATH_RE } from "@/components/thread/output-path";
-
-import "katex/dist/katex.min.css";
-
-// Same shape the sandbox-download route enforces server-side
-// (src/app/api/sandbox-download/route.ts's OUTPUT_PATH_RE) — a single,
-// non-anchored match against one full src string.
-const SANDBOX_IMAGE_SRC_RE = new RegExp(`^${OUTPUT_PATH_RE.source}$`);
-
-interface CodeHeaderProps {
-  language?: string;
-  code: string;
-}
-
-const useCopyToClipboard = ({
-  copiedDuration = 3000,
-}: {
-  copiedDuration?: number;
-} = {}) => {
-  const [isCopied, setIsCopied] = useState<boolean>(false);
-
-  const copyToClipboard = (value: string) => {
-    if (!value) return;
-
-    navigator.clipboard.writeText(value).then(() => {
-      setIsCopied(true);
-      setTimeout(() => setIsCopied(false), copiedDuration);
-    });
-  };
-
-  return { isCopied, copyToClipboard };
-};
-
-const CodeHeader: FC<CodeHeaderProps> = ({ language, code }) => {
-  const { isCopied, copyToClipboard } = useCopyToClipboard();
-  const onCopy = () => {
-    if (!code || isCopied) return;
-    copyToClipboard(code);
-  };
-
-  return (
-    <div className="flex items-center justify-between gap-4 rounded-t-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white">
-      <span className="lowercase [&>span]:text-xs">{language}</span>
-      <TooltipIconButton
-        tooltip="Copy"
-        onClick={onCopy}
-      >
-        {!isCopied && <CopyIcon />}
-        {isCopied && <CheckIcon />}
-      </TooltipIconButton>
-    </div>
-  );
-};
 
 const defaultComponents: any = {
   h1: ({ className, ...props }: { className?: string }) => (
@@ -202,97 +141,35 @@ const defaultComponents: any = {
   pre: ({ className, ...props }: { className?: string }) => (
     <pre
       className={cn(
-        "max-w-4xl overflow-x-auto rounded-lg bg-black text-white",
+        "max-w-4xl overflow-x-auto rounded-lg bg-black p-4 text-sm text-white",
         className,
       )}
       {...props}
     />
   ),
-  code: ({
-    className,
-    children,
-    ...props
-  }: {
-    className?: string;
-    children: React.ReactNode;
-  }) => {
-    const match = /language-(\w+)/.exec(className || "");
-
-    if (match) {
-      const language = match[1];
-      const code = String(children).replace(/\n$/, "");
-
-      return (
-        <>
-          <CodeHeader
-            language={language}
-            code={code}
-          />
-          <SyntaxHighlighter
-            language={language}
-            className={className}
-          >
-            {code}
-          </SyntaxHighlighter>
-        </>
-      );
-    }
-
-    return (
-      <code
-        className={cn("rounded font-semibold", className)}
-        {...props}
-      >
-        {children}
-      </code>
-    );
-  },
+  code: ({ className, ...props }: { className?: string }) => (
+    <code
+      className={cn("rounded font-semibold", className)}
+      {...props}
+    />
+  ),
+  // Answers never need images, and loading one could contact another site.
+  img: () => null,
 };
 
-// Rewrites a model-authored `/outputs/<file>` image src (the only shape the
-// sandbox actually produces — see OUTPUT_PATH_RE) to the existing, already
-// thread-scoped `/api/sandbox-download` route, so the chart the agent wrote
-// there renders inline instead of 404ing against the app's own origin. Any
-// other src (e.g. a real external URL) passes through unchanged.
-function buildImgComponent(threadId: string | null) {
-  return function MarkdownImg({
-    src,
-    alt,
-    ...props
-  }: {
-    src?: string;
-    alt?: string;
-  }) {
-    const resolvedSrc =
-      threadId && src && SANDBOX_IMAGE_SRC_RE.test(src)
-        ? `/api/sandbox-download?threadId=${encodeURIComponent(threadId)}&path=${encodeURIComponent(src)}`
-        : src;
-    return (
-      <img
-        src={resolvedSrc}
-        alt={alt}
-        className="my-5 max-w-full rounded-lg border"
-        {...props}
-      />
-    );
-  };
-}
-
-const MarkdownTextImpl: FC<{ children: string; threadId?: string | null }> = ({
+export const MarkdownText = memo(function MarkdownText({
   children,
-  threadId = null,
-}) => {
+}: {
+  children: string;
+}) {
   return (
     <div className="markdown-content">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkMath]}
-        rehypePlugins={[rehypeKatex]}
-        components={{ ...defaultComponents, img: buildImgComponent(threadId) }}
+        remarkPlugins={[remarkGfm]}
+        components={defaultComponents}
       >
         {children}
       </ReactMarkdown>
     </div>
   );
-};
-
-export const MarkdownText = memo(MarkdownTextImpl);
+});

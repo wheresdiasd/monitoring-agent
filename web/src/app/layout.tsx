@@ -1,38 +1,20 @@
 import type { Metadata } from "next";
-import "./globals.css";
 import { Inter } from "next/font/google";
-import React from "react";
-import { NuqsAdapter } from "nuqs/adapters/next/app";
+import type { ReactNode } from "react";
+import "./globals.css";
 
-const inter = Inter({
-  subsets: ["latin"],
-  preload: true,
-  display: "swap",
-});
+const inter = Inter({ subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
   title: "Monitoring Agent",
-  description: "Ask which of your AI agent runs used the most tokens, money or time",
+  description:
+    "Ask which of your AI agent runs used the most tokens, money or time",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      {/* suppressHydrationWarning: browser extensions (e.g. Grammarly) inject
-          data-gr-* attributes onto <body> before React hydrates — a
-          client-only DOM mutation React can't reconcile against the SSR
-          markup. Only suppresses the warning for this element's own
-          attributes, not for its children. */}
-      <body
-        className={inter.className}
-        suppressHydrationWarning
-      >
-        <NuqsAdapter>{children}</NuqsAdapter>
-      </body>
+      <body className={inter.className}>{children}</body>
     </html>
   );
 }

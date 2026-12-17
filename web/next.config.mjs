@@ -1,14 +1,15 @@
 /** @type {import('next').NextConfig} */
-const nextConfig = {
-  // ws (via langsmith/sandbox's exec/streaming path) relies on native
-  // bufferutil/utf-8-validate bindings that webpack mis-bundles for server
-  // routes — keep it external so Node's own require loads it instead.
-  serverExternalPackages: ["ws"],
-  experimental: {
-    serverActions: {
-      bodySizeLimit: "10mb",
-    },
-  },
-};
+const nextConfig =
+  process.env.NODE_ENV === "production"
+    ? { output: "export" } // plain files in out/, served by server.py
+    : {
+        // While editing the page, pass questions on to server.py.
+        rewrites: async () => [
+          {
+            source: "/api/:path*",
+            destination: "http://localhost:8000/api/:path*",
+          },
+        ],
+      };
 
 export default nextConfig;

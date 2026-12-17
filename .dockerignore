@@ -1,0 +1,9 @@
+*
+!*.py
+!pyproject.toml
+!uv.lock
+!web
+web/node_modules
+web/.next
+web/out
+**/.env*

@@ -1,41 +1,17 @@
-import { v4 as uuidv4 } from "uuid";
-import { ReactNode, useEffect, useRef } from "react";
-import { motion } from "framer-motion";
-import { cn } from "@/lib/utils";
-import { useStreamContext } from "@/providers/Stream";
-import { useState, FormEvent } from "react";
-import { Button } from "../ui/button";
-import { Message } from "@langchain/langgraph-sdk";
-import { AssistantMessage, AssistantMessageLoading } from "./messages/ai";
-import { AsyncTaskStatus } from "./async-task-status";
-import { SandboxFilesPanel } from "./sandbox-files-panel";
-import { HumanMessage } from "./messages/human";
-import {
-  DO_NOT_RENDER_ID_PREFIX,
-  ensureToolCallsHaveResponses,
-} from "@/lib/ensure-tool-responses";
-import { LangGraphLogoSVG } from "../icons/langgraph";
-import {
-  ArrowDown,
-  LoaderCircle,
-  PanelRightOpen,
-  PanelRightClose,
-  SquarePen,
-  XIcon,
-} from "lucide-react";
-import { useQueryState, parseAsBoolean } from "nuqs";
-import { StickToBottom, useStickToBottomContext } from "use-stick-to-bottom";
-import ThreadHistory from "./history";
+"use client";
+
+import { FormEvent, ReactNode, useState } from "react";
+import { ArrowDown, LoaderCircle, SquarePen } from "lucide-react";
 import { toast } from "sonner";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { StickToBottom, useStickToBottomContext } from "use-stick-to-bottom";
+import { LangGraphLogoSVG } from "../icons/langgraph";
+import { Button } from "../ui/button";
 import { Label } from "../ui/label";
 import { Switch } from "../ui/switch";
-import {
-  useArtifactOpen,
-  ArtifactContent,
-  ArtifactTitle,
-  useArtifactContext,
-} from "./artifact";
+import { MarkdownText } from "./markdown-text";
+import { ToolCalls } from "./messages/tool-calls";
+import { type Message, useChat } from "@/hooks/use-chat";
+import { cn } from "@/lib/utils";
 
 const EXAMPLE_QUESTIONS = [
   "Why was my most expensive run this week so expensive?",
@@ -43,465 +19,245 @@ const EXAMPLE_QUESTIONS = [
   "What was my slowest failed run?",
 ];
 
-function StickyToBottomContent(props: {
+function ScrollArea(props: {
   content: ReactNode;
-  footer?: ReactNode;
+  footer: ReactNode;
   className?: string;
-  contentClassName?: string;
 }) {
-  const context = useStickToBottomContext();
+  const { scrollRef, contentRef } = useStickToBottomContext();
   return (
     <div
-      ref={context.scrollRef}
+      ref={scrollRef}
       style={{ width: "100%", height: "100%" }}
       className={props.className}
     >
       <div
-        ref={context.contentRef}
-        className={props.contentClassName}
+        ref={contentRef}
+        className="mx-auto flex w-full max-w-3xl flex-col gap-4 pt-8 pb-16"
       >
         {props.content}
       </div>
-
       {props.footer}
     </div>
   );
 }
 
-function ScrollToBottom(props: { className?: string }) {
+function ScrollToBottom() {
   const { isAtBottom, scrollToBottom } = useStickToBottomContext();
-
   if (isAtBottom) return null;
   return (
     <Button
       variant="outline"
-      className={props.className}
+      className="animate-in fade-in-0 zoom-in-95 absolute bottom-full left-1/2 mb-4 -translate-x-1/2"
       onClick={() => scrollToBottom()}
     >
       <ArrowDown className="h-4 w-4" />
-      <span>Scroll to bottom</span>
+      Scroll to bottom
     </Button>
   );
 }
 
-export function Thread() {
-  const [artifactContext, setArtifactContext] = useArtifactContext();
-  const [artifactOpen, closeArtifact] = useArtifactOpen();
+/** Says what the agent is doing, because some answers take most of a minute. */
+function Progress({ messages }: { messages: Message[] }) {
+  const last = messages[messages.length - 1];
+  const tools = last?.tool_calls.map((call) => call.name) ?? [];
+  let text = "Thinking...";
+  if (last?.type === "tool") text = "Reading the results...";
+  else if (tools.includes("top_runs")) text = "Looking up your runs...";
+  else if (tools.includes("get_run_details"))
+    text = "Looking inside the run...";
 
-  const [threadId, _setThreadId] = useQueryState("threadId");
-  const [chatHistoryOpen, setChatHistoryOpen] = useQueryState(
-    "chatHistoryOpen",
-    parseAsBoolean.withDefault(false),
+  return (
+    <div
+      role="status"
+      className="flex items-center gap-2 text-sm text-gray-500"
+    >
+      <LoaderCircle className="size-4 animate-spin" />
+      {text}
+    </div>
   );
-  const [hideToolCalls, setHideToolCalls] = useQueryState(
-    "hideToolCalls",
-    parseAsBoolean.withDefault(false),
-  );
-  const [input, setInput] = useState("");
-  const [firstTokenReceived, setFirstTokenReceived] = useState(false);
-  const isLargeScreen = useMediaQuery("(min-width: 1024px)");
+}
 
-  const stream = useStreamContext();
-  const messages = stream.messages;
-  const isLoading = stream.isLoading;
-
-  const lastError = useRef<string | undefined>(undefined);
-
-  const setThreadId = (id: string | null) => {
-    _setThreadId(id);
-
-    // close artifact and reset artifact context
-    closeArtifact();
-    setArtifactContext({});
-  };
-
-  useEffect(() => {
-    if (!stream.error) {
-      lastError.current = undefined;
-      return;
-    }
-    try {
-      const message = (stream.error as any).message;
-      if (!message || lastError.current === message) {
-        // Message has already been logged. do not modify ref, return early.
-        return;
-      }
-
-      // Message is defined, and it has not been logged yet. Save it, and send the error
-      lastError.current = message;
-      toast.error("An error occurred. Please try again.", {
-        description: (
-          <p>
-            <strong>Error:</strong> <code>{message}</code>
-          </p>
-        ),
-        richColors: true,
-        closeButton: true,
-      });
-    } catch {
-      // no-op
-    }
-  }, [stream.error]);
-
-  // TODO: this should be part of the useStream hook
-  const prevMessageLength = useRef(0);
-  useEffect(() => {
-    if (
-      messages.length !== prevMessageLength.current &&
-      messages?.length &&
-      messages[messages.length - 1].type === "ai"
-    ) {
-      setFirstTokenReceived(true);
-    }
-
-    prevMessageLength.current = messages.length;
-  }, [messages]);
-
-  const sendMessage = (text: string) => {
-    if (!text.trim() || isLoading) return;
-    setFirstTokenReceived(false);
-
-    const newHumanMessage: Message = {
-      id: uuidv4(),
-      type: "human",
-      content: text,
-    };
-
-    const toolMessages = ensureToolCallsHaveResponses(stream.messages);
-
-    const context =
-      Object.keys(artifactContext).length > 0 ? artifactContext : undefined;
-
-    stream.submit(
-      { messages: [...toolMessages, newHumanMessage], context },
-      {
-        streamMode: ["values"],
-        streamSubgraphs: true,
-        streamResumable: true,
-        // Explicit null (not omitted): omitting this falls back to the
-        // SDK's own cached `branchContext.threadHead.checkpoint` — this
-        // tab's last-seen tip, which can be stale if a completion notifier
-        // (see completion_notifier.py) advanced the thread server-side
-        // while this tab was idle. Passing null explicitly skips that cache
-        // and always builds on the server's true current tip, so an
-        // ordinary send here can never fork away from — and strand — a
-        // background task's result.
-        checkpoint: null,
-        optimisticValues: (prev) => ({
-          ...prev,
-          context,
-          messages: [
-            ...(prev.messages ?? []),
-            ...toolMessages,
-            newHumanMessage,
-          ],
-        }),
-      },
+function ChatMessage(props: {
+  message: Message;
+  messages: Message[];
+  hideToolCalls: boolean;
+}) {
+  const { message, messages, hideToolCalls } = props;
+  if (message.type === "human") {
+    return (
+      <p className="bg-muted ml-auto w-fit rounded-3xl px-4 py-2 whitespace-pre-wrap">
+        {message.text}
+      </p>
     );
+  }
+  // A tool's result is shown inside its tool call's line.
+  if (message.type === "tool") return null;
+  return (
+    <div className="flex w-full flex-col gap-2">
+      {message.text && <MarkdownText>{message.text}</MarkdownText>}
+      {!hideToolCalls && message.tool_calls.length > 0 && (
+        <ToolCalls
+          toolCalls={message.tool_calls}
+          messages={messages}
+        />
+      )}
+    </div>
+  );
+}
 
-    setInput("");
-  };
+export function Thread() {
+  const [input, setInput] = useState("");
+  const [hideToolCalls, setHideToolCalls] = useState(false);
+  const { messages, isLoading, send, stop, reset } = useChat((message) =>
+    toast.error(message, { closeButton: true }),
+  );
+  const chatStarted = messages.length > 0;
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    sendMessage(input);
+    if (!input.trim() || isLoading) return;
+    send(input);
+    setInput("");
   };
 
-  // Regenerate ("Refresh") is deliberately not offered in this fork: resubmitting
-  // from an earlier checkpoint forks the thread, which can strand a completed
-  // async-subagent result (e.g. the assembled newsletter) behind an unreachable
-  // branch. See thinkific/src/m5/m5.5-sandbox-async-agent.md.
-  const chatStarted = !!threadId || !!messages.length;
-  const hasNoAIOrToolMessages = !messages.find(
-    (m) => m.type === "ai" || m.type === "tool",
-  );
-
   return (
-    <div className="flex h-screen w-full overflow-hidden">
-      <div className="relative hidden lg:flex">
-        <motion.div
-          className="absolute z-20 h-full overflow-hidden border-r bg-white"
-          style={{ width: 300 }}
-          animate={
-            isLargeScreen
-              ? { x: chatHistoryOpen ? 0 : -300 }
-              : { x: chatHistoryOpen ? 0 : -300 }
-          }
-          initial={{ x: -300 }}
-          transition={
-            isLargeScreen
-              ? { type: "spring", stiffness: 300, damping: 30 }
-              : { duration: 0 }
-          }
-        >
-          <div
-            className="relative h-full"
-            style={{ width: 300 }}
-          >
-            <ThreadHistory />
+    <div className="flex h-dvh w-full flex-col overflow-hidden">
+      {chatStarted && (
+        <header className="relative z-10 flex items-center justify-between gap-3 p-2 pl-4">
+          <div className="flex items-center gap-2">
+            <LangGraphLogoSVG
+              width={32}
+              height={32}
+            />
+            <span className="text-xl font-semibold tracking-tight">
+              Monitoring Agent
+            </span>
           </div>
-        </motion.div>
-      </div>
+          <Button
+            variant="ghost"
+            onClick={reset}
+          >
+            <SquarePen className="size-5" />
+            New chat
+          </Button>
+        </header>
+      )}
 
-      <div
-        className={cn(
-          "grid w-full grid-cols-[1fr_0fr] transition-all duration-500",
-          artifactOpen && "grid-cols-[3fr_2fr]",
-        )}
-      >
-        <motion.div
+      <StickToBottom className="relative flex-1 overflow-hidden">
+        <ScrollArea
           className={cn(
-            "relative flex min-w-0 flex-1 flex-col overflow-hidden",
-            !chatStarted && "grid-rows-[1fr]",
+            "absolute inset-0 overflow-y-scroll px-4",
+            chatStarted
+              ? "grid grid-rows-[1fr_auto]"
+              : "mt-[25vh] flex flex-col items-stretch",
           )}
-          layout={isLargeScreen}
-          animate={{
-            marginLeft: chatHistoryOpen ? (isLargeScreen ? 300 : 0) : 0,
-            width: chatHistoryOpen
-              ? isLargeScreen
-                ? "calc(100% - 300px)"
-                : "100%"
-              : "100%",
-          }}
-          transition={
-            isLargeScreen
-              ? { type: "spring", stiffness: 300, damping: 30 }
-              : { duration: 0 }
+          content={
+            <>
+              {messages.map((message, index) => (
+                <ChatMessage
+                  key={message.id || index}
+                  message={message}
+                  messages={messages}
+                  hideToolCalls={hideToolCalls}
+                />
+              ))}
+              {isLoading && <Progress messages={messages} />}
+            </>
           }
-        >
-          {!chatStarted && (
-            <div className="absolute top-0 left-0 z-10 flex w-full items-center justify-between gap-3 p-2 pl-4">
-              <div>
-                {(!chatHistoryOpen || !isLargeScreen) && (
-                  <Button
-                    className="hover:bg-gray-100"
-                    variant="ghost"
-                    onClick={() => setChatHistoryOpen((p) => !p)}
+          footer={
+            <div className="sticky bottom-0 flex flex-col items-center gap-8 bg-white pb-8">
+              {!chatStarted && (
+                <div className="flex items-center gap-3">
+                  <LangGraphLogoSVG className="h-8 flex-shrink-0" />
+                  <h1 className="text-2xl font-semibold tracking-tight">
+                    Monitoring Agent
+                  </h1>
+                </div>
+              )}
+
+              <ScrollToBottom />
+
+              <form
+                onSubmit={handleSubmit}
+                className="bg-muted relative z-10 mx-auto grid w-full max-w-3xl grid-rows-[1fr_auto] gap-2 rounded-2xl border shadow-xs"
+              >
+                <textarea
+                  value={input}
+                  maxLength={500}
+                  aria-label="Your question"
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (
+                      e.key === "Enter" &&
+                      !e.shiftKey &&
+                      !e.nativeEvent.isComposing
+                    )
+                      handleSubmit(e);
+                  }}
+                  placeholder="Ask about your agent runs..."
+                  className="field-sizing-content max-h-40 resize-none border-none bg-transparent p-3.5 pb-0 shadow-none ring-0 outline-none focus:ring-0 focus:outline-none"
+                />
+                <div className="flex items-center gap-2 p-2 pt-4">
+                  <Switch
+                    id="hide-tool-calls"
+                    checked={hideToolCalls}
+                    onCheckedChange={setHideToolCalls}
+                  />
+                  <Label
+                    htmlFor="hide-tool-calls"
+                    className="text-sm text-gray-600"
                   >
-                    {chatHistoryOpen ? (
-                      <PanelRightOpen className="size-5" />
-                    ) : (
-                      <PanelRightClose className="size-5" />
-                    )}
-                  </Button>
-                )}
-              </div>
-            </div>
-          )}
-          {chatStarted && (
-            <div className="relative z-10 flex items-center justify-between gap-3 p-2">
-              <div className="relative flex items-center justify-start gap-2">
-                <div className="absolute left-0 z-10">
-                  {(!chatHistoryOpen || !isLargeScreen) && (
+                    Hide Tool Calls
+                  </Label>
+                  {isLoading ? (
                     <Button
-                      className="hover:bg-gray-100"
-                      variant="ghost"
-                      onClick={() => setChatHistoryOpen((p) => !p)}
+                      key="stop"
+                      type="button"
+                      onClick={stop}
+                      className="ml-auto"
                     >
-                      {chatHistoryOpen ? (
-                        <PanelRightOpen className="size-5" />
-                      ) : (
-                        <PanelRightClose className="size-5" />
-                      )}
+                      Cancel
+                    </Button>
+                  ) : (
+                    <Button
+                      key="send"
+                      type="submit"
+                      className="ml-auto shadow-md"
+                      disabled={!input.trim()}
+                    >
+                      Send
                     </Button>
                   )}
                 </div>
-                <motion.button
-                  className="flex cursor-pointer items-center gap-2"
-                  onClick={() => setThreadId(null)}
-                  animate={{
-                    marginLeft: !chatHistoryOpen ? 48 : 0,
-                  }}
-                  transition={{
-                    type: "spring",
-                    stiffness: 300,
-                    damping: 30,
-                  }}
-                >
-                  <LangGraphLogoSVG
-                    width={32}
-                    height={32}
-                  />
-                  <span className="text-xl font-semibold tracking-tight">
-                    Monitoring Agent
-                  </span>
-                </motion.button>
-              </div>
+              </form>
 
-              <div className="flex items-center gap-4">
-                <AsyncTaskStatus threadId={threadId} />
-                <SandboxFilesPanel threadId={threadId} />
-                <Button
-                  variant="ghost"
-                  onClick={() => setThreadId(null)}
-                >
-                  <SquarePen className="size-5" />
-                  New chat
-                </Button>
-              </div>
-
-              <div className="from-background to-background/0 absolute inset-x-0 top-full h-5 bg-gradient-to-b" />
-            </div>
-          )}
-
-          <StickToBottom className="relative flex-1 overflow-hidden">
-            <StickyToBottomContent
-              className={cn(
-                "absolute inset-0 overflow-y-scroll px-4 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-track]:bg-transparent",
-                !chatStarted && "mt-[25vh] flex flex-col items-stretch",
-                chatStarted && "grid grid-rows-[1fr_auto]",
-              )}
-              contentClassName="pt-8 pb-16 max-w-3xl mx-auto flex flex-col gap-4 w-full"
-              content={
-                <>
-                  {messages
-                    .filter((m) => !m.id?.startsWith(DO_NOT_RENDER_ID_PREFIX))
-                    .map((message, index) =>
-                      message.type === "human" ? (
-                        <HumanMessage
-                          key={message.id || `${message.type}-${index}`}
-                          message={message}
-                          isLoading={isLoading}
-                        />
-                      ) : (
-                        <AssistantMessage
-                          key={message.id || `${message.type}-${index}`}
-                          message={message}
-                          isLoading={isLoading}
-                        />
-                      ),
-                    )}
-                  {/* Special rendering case where there are no AI/tool messages, but there is an interrupt.
-                    We need to render it outside of the messages list, since there are no messages to render */}
-                  {hasNoAIOrToolMessages && !!stream.interrupt && (
-                    <AssistantMessage
-                      key="interrupt-msg"
-                      message={undefined}
-                      isLoading={isLoading}
-                    />
-                  )}
-                  {isLoading && !firstTokenReceived && (
-                    <AssistantMessageLoading />
-                  )}
-                </>
-              }
-              footer={
-                <div className="sticky bottom-0 flex flex-col items-center gap-8 bg-white pb-8">
-                  {!chatStarted && (
-                    <div className="flex items-center gap-3">
-                      <LangGraphLogoSVG className="h-8 flex-shrink-0" />
-                      <h1 className="text-2xl font-semibold tracking-tight">
-                        Monitoring Agent
-                      </h1>
-                    </div>
-                  )}
-
-                  <ScrollToBottom className="animate-in fade-in-0 zoom-in-95 absolute bottom-full left-1/2 mb-4 -translate-x-1/2" />
-
-                  <div className="bg-muted relative z-10 mx-auto w-full max-w-3xl rounded-2xl border shadow-xs">
-                    <form
-                      onSubmit={handleSubmit}
-                      className="mx-auto grid max-w-3xl grid-rows-[1fr_auto] gap-2"
+              {!chatStarted && (
+                <div className="flex flex-wrap justify-center gap-2">
+                  {EXAMPLE_QUESTIONS.map((question) => (
+                    <Button
+                      key={question}
+                      variant="outline"
+                      className="h-auto rounded-full whitespace-normal"
+                      onClick={() => send(question)}
                     >
-                      <textarea
-                        value={input}
-                        onChange={(e) => setInput(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (
-                            e.key === "Enter" &&
-                            !e.shiftKey &&
-                            !e.metaKey &&
-                            !e.nativeEvent.isComposing
-                          ) {
-                            e.preventDefault();
-                            const el = e.target as HTMLElement | undefined;
-                            const form = el?.closest("form");
-                            form?.requestSubmit();
-                          }
-                        }}
-                        placeholder="Ask about your agent runs..."
-                        className="field-sizing-content resize-none border-none bg-transparent p-3.5 pb-0 shadow-none ring-0 outline-none focus:ring-0 focus:outline-none"
-                      />
-
-                      <div className="flex items-center gap-6 p-2 pt-4">
-                        <div>
-                          <div className="flex items-center space-x-2">
-                            <Switch
-                              id="render-tool-calls"
-                              checked={hideToolCalls ?? false}
-                              onCheckedChange={setHideToolCalls}
-                            />
-                            <Label
-                              htmlFor="render-tool-calls"
-                              className="text-sm text-gray-600"
-                            >
-                              Hide Tool Calls
-                            </Label>
-                          </div>
-                        </div>
-                        {stream.isLoading ? (
-                          <Button
-                            key="stop"
-                            onClick={() => stream.stop()}
-                            className="ml-auto"
-                          >
-                            <LoaderCircle className="h-4 w-4 animate-spin" />
-                            Cancel
-                          </Button>
-                        ) : (
-                          <Button
-                            type="submit"
-                            className="ml-auto shadow-md transition-all"
-                            disabled={isLoading || !input.trim()}
-                          >
-                            Send
-                          </Button>
-                        )}
-                      </div>
-                    </form>
-                  </div>
-
-                  {!chatStarted && (
-                    <div className="flex flex-wrap justify-center gap-2">
-                      {EXAMPLE_QUESTIONS.map((question) => (
-                        <Button
-                          key={question}
-                          variant="outline"
-                          className="h-auto rounded-full whitespace-normal"
-                          disabled={isLoading}
-                          onClick={() => sendMessage(question)}
-                        >
-                          {question}
-                        </Button>
-                      ))}
-                    </div>
-                  )}
+                      {question}
+                    </Button>
+                  ))}
                 </div>
-              }
-            />
-          </StickToBottom>
-        </motion.div>
-        {/* Clipped, so the closed panel can't be scrolled into view. */}
-        <div
-          className={cn(
-            "relative flex flex-col overflow-hidden",
-            artifactOpen && "border-l",
-          )}
-        >
-          <div className="absolute inset-0 flex min-w-[30vw] flex-col">
-            <div className="grid grid-cols-[1fr_auto] border-b p-4">
-              <ArtifactTitle className="truncate overflow-hidden" />
-              <button
-                onClick={closeArtifact}
-                className="cursor-pointer"
-              >
-                <XIcon className="size-5" />
-              </button>
+              )}
+
+              {!chatStarted && (
+                <p className="max-w-lg text-center text-xs text-gray-500">
+                  This is a demo. Your questions aren&apos;t saved here, but an
+                  outside AI provider processes them, so please don&apos;t
+                  include anything private.
+                </p>
+              )}
             </div>
-            <ArtifactContent className="relative flex-grow" />
-          </div>
-        </div>
-      </div>
+          }
+        />
+      </StickToBottom>
     </div>
   );
 }

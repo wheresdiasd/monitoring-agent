@@ -48,7 +48,7 @@ The model only decides what to look up and how to word the answer. Fetching, fil
 | Agent | [Deep Agents](https://docs.langchain.com/oss/python/deepagents/overview), LangChain's agent framework |
 | Model | GLM-5.3, free on [OpenRouter](https://openrouter.ai). One setting switches it to Claude, OpenAI or another model |
 | Data | LangSmith Python SDK |
-| Server | LangGraph dev server |
+| Server | FastAPI |
 | Chat page | React, TypeScript and Next.js, based on LangChain's [Agent Chat UI](https://github.com/langchain-ai/agent-chat-ui) |
 | Packages | [uv](https://docs.astral.sh/uv/) and [pnpm](https://pnpm.io) |
 
@@ -88,8 +88,10 @@ It's a small test on one run, so it's a guide and not a benchmark. GLM-5.3 is th
 | [`run_details.py`](run_details.py) | Tool: lists the model and tool calls inside one run |
 | [`calculate.py`](calculate.py) | Tool: basic arithmetic, for the model to use when it wants to |
 | [`agent.py`](agent.py) | The agent: model, tools and instructions, plus a terminal chat |
+| [`server.py`](server.py) | The web server: serves the page, answers questions and applies the limits |
 | [`web/`](web) | The chat page |
-| [`langgraph.json`](langgraph.json) | Tells the LangGraph server where the agent is |
+| [`Dockerfile`](Dockerfile), [`compose.yaml`](compose.yaml) | Packaging, with an optional Cloudflare Tunnel |
+| [`langgraph.json`](langgraph.json) | Lets you inspect the agent in LangGraph Studio, with `uv run langgraph dev` |
 | [`.env.example`](.env.example) | The settings you need |
 
 ## Getting started
@@ -113,21 +115,22 @@ uv run agent.py
 
 ### Chat in the browser
 
-Start the agent server. Turning tracing off keeps these chats out of the results the agent reports on:
+Build the page, which needs Node.js and pnpm, then start the server:
 
 ```bash
-LANGSMITH_TRACING=false uv run langgraph dev --no-browser
+cd web && pnpm install && pnpm build && cd ..
+uv run uvicorn server:app
 ```
 
-In a second terminal, start the chat page. This needs Node.js and pnpm:
+Then open http://localhost:8000. To edit the page with live updates, also run `pnpm dev` in `web` and open http://localhost:3000.
+
+### Run it with Docker
 
 ```bash
-cd web
-pnpm install
-NEXT_PUBLIC_API_URL=http://localhost:2024 NEXT_PUBLIC_ASSISTANT_ID=agent pnpm dev
+docker compose up -d --build
 ```
 
-Then open http://localhost:3000.
+This is also how to put it online. It's reachable only from the same machine until you add a Cloudflare Tunnel token to `.env` as `TUNNEL_TOKEN` and start the tunnel with `docker compose --profile public up -d`. No ports need to be opened. In Cloudflare, point the tunnel at `http://app:8000`.
 
 ### Run `top_runs` without a model
 
@@ -140,7 +143,9 @@ uv run top_runs.py
 - **Keys** stay in `.env`, which git ignores. The tools never return them.
 - **Files:** Deep Agents includes file tools, but here they work on an empty in-memory space, not on your disk. The agent can't run commands.
 - **What the model provider receives:** your questions, plus run IDs, names, statuses, start times, tokens, costs and latencies. For the steps inside a run, it also gets tool names, model names and error types. The tools don't return the prompts or answers from your runs.
-- **Local use only:** the dev server has no login, so don't expose it to the internet.
+- **Visitors' questions aren't stored.** The conversation stays in the browser tab, and tracing is always off in the web version. The model provider still receives each question.
+- **Limits:** 50 questions a day in total and 10 per visitor by default, 500 characters per question, and 3 answers at a time. The counts reset at midnight UTC or when the server restarts.
+- **Small surface:** the server has one useful address, `/api/chat`. It accepts plain text only, so a visitor can't forge tool results or replace the instructions. Error details never reach the page.
 
 ## Known limits
 
@@ -156,7 +161,8 @@ uv run top_runs.py
 - [x] Explain *why* a run was expensive, slow or failed
 - [ ] `list_projects`: compare runs across projects
 - [ ] Tests
-- [ ] Public demo, with a limit on questions per visitor
+- [x] A web version that is safe to publish, with daily limits
+- [ ] Put the demo online
 
 ## Background
 
