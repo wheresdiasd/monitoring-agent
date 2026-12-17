@@ -12,9 +12,9 @@ from calculate import calculate
 from run_details import get_run_details
 from top_runs import top_runs
 
-# Change the MODEL setting to switch, for example to "openai:..." or
-# "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free". It must support tool calling.
-model = init_chat_model(os.getenv("MODEL", "anthropic:claude-haiku-4-5"))
+# Change the MODEL setting to switch, for example to "anthropic:claude-haiku-4-5"
+# or "openai:...". It must support tool calling.
+model = init_chat_model(os.getenv("MODEL", "openrouter:z-ai/glm-5.3:free"))
 
 SYSTEM_PROMPT = """You answer questions about the user's LangSmith agent runs.
 

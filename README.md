@@ -46,7 +46,7 @@ The model only decides what to look up and how to word the answer. Fetching, fil
 |---|---|
 | Languages | Python 3.11+ for the agent, TypeScript for the chat page |
 | Agent | [Deep Agents](https://docs.langchain.com/oss/python/deepagents/overview), LangChain's agent framework |
-| Model | Claude Haiku 4.5 by default. One setting switches it to OpenAI or a free [OpenRouter](https://openrouter.ai) model |
+| Model | GLM-5.3, free on [OpenRouter](https://openrouter.ai). One setting switches it to Claude, OpenAI or another model |
 | Data | LangSmith Python SDK |
 | Server | LangGraph dev server |
 | Chat page | React, TypeScript and Next.js, based on LangChain's [Agent Chat UI](https://github.com/langchain-ai/agent-chat-ui) |
@@ -68,7 +68,15 @@ The model only decides what to look up and how to word the answer. Fetching, fil
 
 **General context, not scripted answers.** The instructions explain how any agent run works and how to weigh possible causes. They don't tell the model what to look for in a particular question.
 
-**A model chosen by testing.** I asked the same eight "why" questions with two models, with the same tools and instructions. The free model explained slow and failed runs well but blamed the wrong cause for an expensive one, and took 16 to 38 seconds. Claude Haiku 4.5 named the main cause and took 4 to 7 seconds.
+**A model chosen by testing.** I asked several models the same "why" questions about real runs, with the same tools and instructions, and checked whether each one named the main cause of an expensive run:
+
+| Model | Named the main cause | Time per answer | Price |
+|---|---|---|---|
+| **GLM-5.3** | 3 of 3 | 15–39 s | Free |
+| Claude Haiku 4.5 | 4 of 4 | 4–7 s | About $0.02 |
+| Nemotron 3 Ultra | 0 of 4 | 16–38 s | Free |
+
+It's a small test on one run, so it's a guide and not a benchmark. GLM-5.3 is the default because it was accurate and free. Haiku is the better choice when speed matters.
 
 **Error types, not error messages.** For failed runs, `get_run_details` returns only the type, such as `KeyboardInterrupt`. Full messages can contain file paths and other private details.
 
@@ -86,7 +94,7 @@ The model only decides what to look up and how to word the answer. Fetching, fil
 
 ## Getting started
 
-You need [uv](https://docs.astral.sh/uv/), a LangSmith API key, an Anthropic API key and some agent runs recorded in LangSmith.
+You need [uv](https://docs.astral.sh/uv/), a LangSmith API key, an OpenRouter API key and some agent runs recorded in LangSmith.
 
 ```bash
 git clone https://github.com/wheresdiasd/monitoring-agent.git
