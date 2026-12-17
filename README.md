@@ -10,7 +10,7 @@ The goal is an agent that answers questions about your own LangSmith runs, such 
 - [x] Connect `top_runs` to a deep agent, with a terminal chat
 - [ ] `list_projects`: let the agent choose which project to look at
 - [ ] `get_run_details`: explain why one run was expensive
-- [ ] A web chat page
+- [x] A web chat page, running locally
 
 ## The design of `top_runs`
 
@@ -49,6 +49,24 @@ Or call the tool directly, with no model involved:
 ```bash
 uv run top_runs.py
 ```
+
+## Chat in the browser
+
+There are two parts. The LangGraph dev server runs the agent, and [Agent Chat UI](https://github.com/langchain-ai/agent-chat-ui) is a ready-made page that talks to it. `langgraph.json` tells the server where the agent is.
+
+Start the server. Turning tracing off keeps these chats out of the results the agent reports on:
+
+```bash
+LANGSMITH_TRACING=false uv run langgraph dev --no-browser
+```
+
+In a second terminal, from a copy of Agent Chat UI where you've run `pnpm install`:
+
+```bash
+NEXT_PUBLIC_API_URL=http://localhost:2024 NEXT_PUBLIC_ASSISTANT_ID=agent pnpm dev
+```
+
+Then open http://localhost:3000. The dev server has no login, so keep it on your own machine.
 
 ## What the agent can see
 
