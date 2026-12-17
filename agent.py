@@ -6,19 +6,15 @@ Run:  uv run agent.py
 import os
 
 from deepagents import create_deep_agent
-from langchain_openai import ChatOpenAI
+from langchain.chat_models import init_chat_model
 
+from calculate import calculate
 from run_details import get_run_details
 from top_runs import top_runs
 
-# The same free OpenRouter model as the course. It must support tool calling.
-model = ChatOpenAI(
-    model=os.getenv("MODEL", "nvidia/nemotron-3-ultra-550b-a55b:free"),
-    base_url="https://openrouter.ai/api/v1",
-    api_key=os.environ["OPENROUTER_API_KEY"],
-    timeout=60,
-    max_retries=2,
-)
+# Change the MODEL setting to switch, for example to "openai:..." or
+# "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free". It must support tool calling.
+model = init_chat_model(os.getenv("MODEL", "anthropic:claude-haiku-4-5"))
 
 SYSTEM_PROMPT = """You answer questions about the user's LangSmith agent runs.
 
@@ -27,12 +23,27 @@ SYSTEM_PROMPT = """You answer questions about the user's LangSmith agent runs.
 - Runs with an unknown cost can't be ranked by cost, so say so when it matters.
 - Keep answers short: the run's name, when it started, and the figure asked for.
 - Write times like "15 Dec, 10:21 UTC". Leave out run IDs unless asked for one.
+
+How agent runs work:
+- A run is a loop. The model is called, it may ask for tools, the tools run, and
+  the model is called again with their results, until it can answer.
+- Models remember nothing between calls. Each call is sent everything again: the
+  instructions, the tool descriptions, the question and all earlier results.
+- Cost comes from the tokens sent and the tokens written, at the model's prices.
+  Written tokens usually cost several times more each.
+- Time comes from waiting for the model, running tools, and gaps between steps.
+
+When asked why something happened:
+- Think of several possible causes before choosing one.
+- Use the figures to see how much of the total each cause accounts for.
+- Lead with the cause that accounts for the most, and say how much that is.
+- Separate what the figures show from what you suspect.
 """
 
 agent = create_deep_agent(
     name="Monitor_Agent",
     model=model,
-    tools=[top_runs, get_run_details],
+    tools=[top_runs, get_run_details, calculate],
     system_prompt=SYSTEM_PROMPT,
 )
 

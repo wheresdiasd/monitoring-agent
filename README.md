@@ -25,7 +25,7 @@ Nobody tells the agent which arguments to use. It works them out from each tool'
 flowchart LR
     You([You]) --> UI[Chat page<br/>or terminal]
     UI --> Agent[Deep agent]
-    Agent <--> Model[Language model<br/>via OpenRouter]
+    Agent <--> Model[Language model]
     Agent <--> Top[top_runs]
     Agent <--> Details[get_run_details]
     Top <--> LS[(LangSmith)]
@@ -46,7 +46,7 @@ The model only decides what to look up and how to word the answer. Fetching, fil
 |---|---|
 | Languages | Python 3.11+ for the agent, TypeScript for the chat page |
 | Agent | [Deep Agents](https://docs.langchain.com/oss/python/deepagents/overview), LangChain's agent framework |
-| Model | NVIDIA Nemotron 3 Ultra, a free model on [OpenRouter](https://openrouter.ai) |
+| Model | Claude Haiku 4.5 by default. One setting switches it to OpenAI or a free [OpenRouter](https://openrouter.ai) model |
 | Data | LangSmith Python SDK |
 | Server | LangGraph dev server |
 | Chat page | React, TypeScript and Next.js, based on LangChain's [Agent Chat UI](https://github.com/langchain-ai/agent-chat-ui) |
@@ -66,6 +66,10 @@ The model only decides what to look up and how to word the answer. Fetching, fil
 
 **Tools that work together.** Each line from `top_runs` starts with the run's ID, which is exactly what `get_run_details` needs. That lets the agent answer a question that takes two steps.
 
+**General context, not scripted answers.** The instructions explain how any agent run works and how to weigh possible causes. They don't tell the model what to look for in a particular question.
+
+**A model chosen by testing.** I asked the same eight "why" questions with two models, with the same tools and instructions. The free model explained slow and failed runs well but blamed the wrong cause for an expensive one, and took 16 to 38 seconds. Claude Haiku 4.5 named the main cause and took 4 to 7 seconds.
+
 **Error types, not error messages.** For failed runs, `get_run_details` returns only the type, such as `KeyboardInterrupt`. Full messages can contain file paths and other private details.
 
 ## Project structure
@@ -74,6 +78,7 @@ The model only decides what to look up and how to word the answer. Fetching, fil
 |---|---|
 | [`top_runs.py`](top_runs.py) | Tool: ranks recent runs by tokens, cost or latency |
 | [`run_details.py`](run_details.py) | Tool: lists the model and tool calls inside one run |
+| [`calculate.py`](calculate.py) | Tool: basic arithmetic, for the model to use when it wants to |
 | [`agent.py`](agent.py) | The agent: model, tools and instructions, plus a terminal chat |
 | [`web/`](web) | The chat page |
 | [`langgraph.json`](langgraph.json) | Tells the LangGraph server where the agent is |
@@ -81,7 +86,7 @@ The model only decides what to look up and how to word the answer. Fetching, fil
 
 ## Getting started
 
-You need [uv](https://docs.astral.sh/uv/), a LangSmith API key, an OpenRouter API key and some agent runs recorded in LangSmith.
+You need [uv](https://docs.astral.sh/uv/), a LangSmith API key, an Anthropic API key and some agent runs recorded in LangSmith.
 
 ```bash
 git clone https://github.com/wheresdiasd/monitoring-agent.git
@@ -90,7 +95,7 @@ uv sync
 cp .env.example .env
 ```
 
-Put your keys in `.env`, and set `MONITORED_PROJECT` to the LangSmith project you want to ask about.
+Put your keys in `.env`. To use another model, change `MODEL` there too. Then set `MONITORED_PROJECT` to the LangSmith project you want to ask about.
 
 ### Chat in the terminal
 
