@@ -4,9 +4,9 @@
 ![Deep Agents](https://img.shields.io/badge/LangChain-Deep%20Agents-1C3C3C)
 ![LangSmith](https://img.shields.io/badge/data-LangSmith-1C3C3C)
 
-**An AI agent that monitors your other AI agents.** Ask it in plain English which runs used the most tokens, cost the most or took the longest. It looks up the answer in [LangSmith](https://www.langchain.com/langsmith), where those runs are recorded.
+**An AI agent that monitors your other AI agents.** Ask it in plain English which runs used the most tokens, cost the most or took the longest, and why. It looks up the answer in [LangSmith](https://www.langchain.com/langsmith), where those runs are recorded.
 
-![The chat page: a question, the tool call the agent chose, the data it got back, and its answer](docs/chat.png)
+![The chat page: the agent uses two tools to explain why a run was expensive](docs/chat.png)
 
 ## What you can ask
 
@@ -15,8 +15,9 @@
 | What was my most expensive run this week? | `top_runs(sort_by="cost", days=7)` |
 | What was my slowest failed run? | `top_runs(sort_by="latency", status="error", days=7)` |
 | Which run used the most tokens? | `top_runs(sort_by="tokens", days=7)` |
+| Why was my most expensive run so expensive? | `top_runs(sort_by="cost", days=7)`, then `get_run_details(run_id=...)` |
 
-Nobody tells the agent which arguments to use. It works them out from the tool's name, description and allowed values.
+Nobody tells the agent which arguments to use. It works them out from each tool's name, description and allowed values.
 
 ## How it works
 
@@ -25,28 +26,31 @@ flowchart LR
     You([You]) --> UI[Chat page<br/>or terminal]
     UI --> Agent[Deep agent]
     Agent <--> Model[Language model<br/>via OpenRouter]
-    Agent <--> Tool[top_runs]
-    Tool <--> LS[(LangSmith)]
+    Agent <--> Top[top_runs]
+    Agent <--> Details[get_run_details]
+    Top <--> LS[(LangSmith)]
+    Details <--> LS
 ```
 
-1. The model reads your question and the tool's description, then chooses the arguments.
+1. The model reads your question and the tools' descriptions, then chooses a tool and its arguments.
 2. `top_runs` fetches the matching runs from LangSmith.
 3. Python ranks them and keeps the top 10.
-4. The model turns those 10 lines into an answer.
+4. If you asked why, the model passes a run ID to `get_run_details`, which lists the steps inside that run.
+5. The model turns the results into an answer.
 
-The model only makes the flexible decisions in steps 1 and 4. Fetching, filtering and ranking are ordinary code, so the ranking never depends on the model's arithmetic.
+The model only decides what to look up and how to word the answer. Fetching, filtering and ranking are ordinary code, so the ranking never depends on the model's arithmetic.
 
 ## Built with
 
 | Part | Technology |
 |---|---|
-| Language | Python 3.11+ |
+| Languages | Python 3.11+ for the agent, TypeScript for the chat page |
 | Agent | [Deep Agents](https://docs.langchain.com/oss/python/deepagents/overview), LangChain's agent framework |
 | Model | NVIDIA Nemotron 3 Ultra, a free model on [OpenRouter](https://openrouter.ai) |
 | Data | LangSmith Python SDK |
 | Server | LangGraph dev server |
-| Chat page | [Agent Chat UI](https://github.com/langchain-ai/agent-chat-ui), LangChain's ready-made page (Next.js) |
-| Packages | [uv](https://docs.astral.sh/uv/) |
+| Chat page | React, TypeScript and Next.js, based on LangChain's [Agent Chat UI](https://github.com/langchain-ai/agent-chat-ui) |
+| Packages | [uv](https://docs.astral.sh/uv/) and [pnpm](https://pnpm.io) |
 
 ## Design decisions
 
@@ -60,12 +64,18 @@ The model only makes the flexible decisions in steps 1 and 4. Fetching, filterin
 
 **Filter by status, rank by metric.** Keeping these separate lets them combine, as in "the most expensive failed runs".
 
+**Tools that work together.** Each line from `top_runs` starts with the run's ID, which is exactly what `get_run_details` needs. That lets the agent answer a question that takes two steps.
+
+**Error types, not error messages.** For failed runs, `get_run_details` returns only the type, such as `KeyboardInterrupt`. Full messages can contain file paths and other private details.
+
 ## Project structure
 
 | File | What it does |
 |---|---|
-| [`top_runs.py`](top_runs.py) | The tool: fetches, ranks and describes runs |
-| [`agent.py`](agent.py) | The agent: model, tool and instructions, plus a terminal chat |
+| [`top_runs.py`](top_runs.py) | Tool: ranks recent runs by tokens, cost or latency |
+| [`run_details.py`](run_details.py) | Tool: lists the model and tool calls inside one run |
+| [`agent.py`](agent.py) | The agent: model, tools and instructions, plus a terminal chat |
+| [`web/`](web) | The chat page |
 | [`langgraph.json`](langgraph.json) | Tells the LangGraph server where the agent is |
 | [`.env.example`](.env.example) | The settings you need |
 
@@ -96,18 +106,17 @@ Start the agent server. Turning tracing off keeps these chats out of the results
 LANGSMITH_TRACING=false uv run langgraph dev --no-browser
 ```
 
-In a second terminal, start the chat page:
+In a second terminal, start the chat page. This needs Node.js and pnpm:
 
 ```bash
-git clone https://github.com/langchain-ai/agent-chat-ui.git
-cd agent-chat-ui
+cd web
 pnpm install
 NEXT_PUBLIC_API_URL=http://localhost:2024 NEXT_PUBLIC_ASSISTANT_ID=agent pnpm dev
 ```
 
 Then open http://localhost:3000.
 
-### Run the tool without a model
+### Run `top_runs` without a model
 
 ```bash
 uv run top_runs.py
@@ -115,22 +124,23 @@ uv run top_runs.py
 
 ## Security and privacy
 
-- **Keys** stay in `.env`, which git ignores. The tool never returns them.
+- **Keys** stay in `.env`, which git ignores. The tools never return them.
 - **Files:** Deep Agents includes file tools, but here they work on an empty in-memory space, not on your disk. The agent can't run commands.
-- **What the model provider receives:** your questions, and each run's ID, name, status, start time, tokens, cost and latency. `top_runs` doesn't return prompts or answers.
+- **What the model provider receives:** your questions, plus run IDs, names, statuses, start times, tokens, costs and latencies. For the steps inside a run, it also gets tool names, model names and error types. The tools don't return the prompts or answers from your runs.
 - **Local use only:** the dev server has no login, so don't expose it to the internet.
 
 ## Known limits
 
 - Runs with an unknown cost go to the bottom when ranking by cost, so "most expensive" means "most expensive with a known price".
-- The tool lists the highest values only, so it can't reliably answer "which run was cheapest?"
-- It reads one LangSmith project at a time.
+- `top_runs` lists the highest values only, so it can't reliably answer "which run was cheapest?"
+- The agent reads one LangSmith project at a time.
+- For runs with more than 30 steps, `get_run_details` shows only the failed, most expensive and slowest ones.
 
 ## Roadmap
 
 - [x] Rank runs by tokens, cost or latency
 - [x] Chat in the terminal and the browser
-- [ ] `get_run_details`: explain *why* a run was expensive
+- [x] Explain *why* a run was expensive, slow or failed
 - [ ] `list_projects`: compare runs across projects
 - [ ] Tests
 - [ ] Public demo, with a limit on questions per visitor
