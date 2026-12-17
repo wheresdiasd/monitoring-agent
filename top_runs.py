@@ -1,6 +1,4 @@
-"""Your tool: which of my agent runs used the most tokens, money or time?
-
-The LangSmith query is written for you. You write the part the model sees.
+"""A tool that answers: which agent runs used the most tokens, money or time?
 
 Run:  uv run top_runs.py
 """
@@ -15,9 +13,6 @@ from langchain_core.tools import tool
 from langsmith import Client
 
 load_dotenv()
-
-
-# ---------------------------------------------------------------- given to you
 
 
 def fetch_runs(days: int, status: str, sort_by: str) -> list:
@@ -53,9 +48,6 @@ def fetch_runs(days: int, status: str, sort_by: str) -> list:
         return ranked
 
     return asyncio.run(query())
-
-
-# ---------------------------------------------------------------- your part
 
 
 @tool
