@@ -4,7 +4,7 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      # Never record visitors' questions, whatever .env says.
+      # No automatic recording. server.py records runs without visitors' text.
       LANGSMITH_TRACING: "false"
     ports:
       - "127.0.0.1:8000:8000" # this machine only, for testing

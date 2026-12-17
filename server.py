@@ -8,13 +8,15 @@ Run:  uv run uvicorn server:app
 
 import os
 
-# Visitors' questions must not be recorded in the LangSmith project being monitored.
+# Turn automatic recording off, so visitors' text can't end up in LangSmith.
+# private_tracer() below is the only exception, and it hides the text.
 os.environ["LANGSMITH_TRACING"] = os.environ["LANGCHAIN_TRACING_V2"] = "false"
 
 import asyncio
 import ipaddress
 import json
 import logging
+import re
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -23,12 +25,16 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from langchain_core.tracers import LangChainTracer
+from langsmith import Client
 from pydantic import BaseModel, Field
 
 from agent import agent
 
 DAILY_LIMIT = int(os.getenv("DAILY_LIMIT", "50"))
 VISITOR_LIMIT = int(os.getenv("VISITOR_LIMIT", "10"))
+# Where to record this demo's own runs. Empty means don't record them.
+DEMO_PROJECT = os.getenv("DEMO_PROJECT", "")
 MAX_QUESTION = 500  # characters
 MAX_BODY = 100_000  # bytes
 TIMEOUT = 150  # seconds
@@ -98,12 +104,49 @@ def to_page(message) -> dict:
     }
 
 
+class PrivateClient(Client):
+    """Sends runs to LangSmith without any text a visitor wrote or read.
+
+    Hiding inputs and outputs isn't enough: an error message can quote the
+    question. This is the last step before sending, so every run passes here.
+    """
+
+    def __init__(self):
+        super().__init__(hide_inputs=True, hide_outputs=True)
+
+    def create_run(self, *args, **kwargs):
+        super().create_run(*args, **error_type_only(kwargs))
+
+    def update_run(self, *args, **kwargs):
+        super().update_run(*args, **error_type_only(kwargs))
+
+
+def error_type_only(run: dict) -> dict:
+    """Turn "ValueError('...')" into "ValueError()"."""
+    if run.get("error"):
+        kind = re.match(r"[\w.]+(?=\()", run["error"])
+        run["error"] = f"{kind.group() if kind else 'HiddenError'}()"
+    return run
+
+
+def private_tracer() -> list:
+    """Record each run's steps, times and tokens in LangSmith, but not its text."""
+    if not DEMO_PROJECT:
+        return []
+    return [LangChainTracer(project_name=DEMO_PROJECT, client=PrivateClient())]
+
+
+TRACER = private_tracer()
+
+
 async def run_agent(history: list[dict], updates: asyncio.Queue) -> None:
     """Put the new messages in the queue after every step, then None at the end."""
     try:
         async with busy, asyncio.timeout(TIMEOUT):
             steps = agent.astream(
-                {"messages": history}, {"recursion_limit": 25}, stream_mode="values"
+                {"messages": history},
+                {"recursion_limit": 25, "callbacks": TRACER},
+                stream_mode="values",
             )
             async for state in steps:
                 new = state["messages"][len(history) :]

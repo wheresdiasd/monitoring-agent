@@ -144,7 +144,8 @@ uv run top_runs.py
 - **Keys** stay in `.env`, which git ignores. The tools never return them.
 - **Files:** Deep Agents includes file tools, but here they work on an empty in-memory space, not on your disk. The agent can't run commands.
 - **What the model provider receives:** your questions, plus run IDs, names, statuses, start times, tokens, costs and latencies. For the steps inside a run, it also gets tool names, model names and error types. The tools don't return the prompts or answers from your runs.
-- **Visitors' questions aren't stored.** The conversation stays in the browser tab, and tracing is always off in the web version. The model provider still receives each question.
+- **Visitors' questions aren't stored.** The conversation stays in the browser tab. The model provider still receives each question.
+- **The demo can be monitored without reading anyone's questions.** Set `DEMO_PROJECT` to record its runs in a separate LangSmith project: steps, tools, tokens, times and error types, but no questions, answers or error messages. Error messages needed their own filter, because they can quote what a visitor typed.
 - **Limits:** 50 questions a day in total and 10 per visitor by default, 500 characters per question, and 3 answers at a time. The counts reset at midnight UTC or when the server restarts.
 - **Small surface:** the server has one useful address, `/api/chat`. It accepts plain text only, so a visitor can't forge tool results or replace the instructions. Error details never reach the page.
 
