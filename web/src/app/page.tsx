@@ -1,11 +1,5 @@
-import { Thread } from "@/components/thread";
-import { Toaster } from "sonner";
+import { Chat } from "@/components/chat";
 
 export default function Page() {
-  return (
-    <>
-      <Toaster position="top-center" />
-      <Thread />
-    </>
-  );
+  return <Chat />;
 }

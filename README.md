@@ -4,9 +4,9 @@
 ![Deep Agents](https://img.shields.io/badge/LangChain-Deep%20Agents-1C3C3C)
 ![LangSmith](https://img.shields.io/badge/data-LangSmith-1C3C3C)
 
-**An AI agent that monitors your other AI agents.** Ask it in plain English which runs used the most tokens, cost the most or took the longest, and why. It looks up the answer in [LangSmith](https://www.langchain.com/langsmith), where those runs are recorded.
+**Polly is an AI agent that monitors your other AI agents.** It combines their runs and finds what you need to improve your workflows. Ask it in plain English which runs used the most tokens, cost the most or took the longest, and why. It looks up the answer in [LangSmith](https://www.langchain.com/langsmith), where those runs are recorded.
 
-![The chat page: the agent uses two tools to explain why a run was expensive](docs/chat.png)
+![The chat page: an answer, with the tool calls behind it folded underneath](docs/chat.png)
 
 ## What you can ask
 
@@ -49,7 +49,7 @@ The model only decides what to look up and how to word the answer. Fetching, fil
 | Model | GLM-5.3, free on [OpenRouter](https://openrouter.ai). One setting switches it to Claude, OpenAI or another model |
 | Data | LangSmith Python SDK |
 | Server | FastAPI |
-| Chat page | React, TypeScript and Next.js, based on LangChain's [Agent Chat UI](https://github.com/langchain-ai/agent-chat-ui) |
+| Chat page | React, TypeScript and Next.js, styled with the OneUp Tech design system (Constellation 2.0) |
 | Packages | [uv](https://docs.astral.sh/uv/) and [pnpm](https://pnpm.io) |
 
 ## Design decisions

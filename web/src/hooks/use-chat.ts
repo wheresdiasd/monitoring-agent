@@ -31,21 +31,23 @@ async function* readLines(response: Response) {
 }
 
 /** The conversation lives only here, in the visitor's browser tab. */
-export function useChat(onError: (message: string) => void) {
+export function useChat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const request = useRef<AbortController | null>(null);
 
-  const send = async (text: string) => {
+  const send = async (text: string, before: Message[] = messages) => {
     if (!text.trim() || isLoading) return;
     const question: Message = {
       id: crypto.randomUUID(),
       type: "human",
-      text,
+      text: text.trim(),
       tool_calls: [],
     };
-    const conversation = [...messages, question];
+    const conversation = [...before, question];
     setMessages(conversation);
+    setError(null);
     setIsLoading(true);
     const controller = new AbortController();
     request.current = controller;
@@ -80,12 +82,18 @@ export function useChat(onError: (message: string) => void) {
         if (update.error) throw new Error(update.error);
         setMessages([...conversation, ...update.messages]);
       }
-    } catch (error) {
-      if (!controller.signal.aborted) onError((error as Error).message);
+    } catch (e) {
+      if (!controller.signal.aborted) setError((e as Error).message);
     } finally {
       // A newer chat may have started in the meantime.
       if (request.current === controller) setIsLoading(false);
     }
+  };
+
+  /** Ask the last question again, dropping the attempt that failed. */
+  const retry = () => {
+    const last = messages.findLastIndex((m) => m.type === "human");
+    if (last >= 0) send(messages[last].text, messages.slice(0, last));
   };
 
   const stop = () => {
@@ -97,7 +105,8 @@ export function useChat(onError: (message: string) => void) {
     stop();
     request.current = null;
     setMessages([]);
+    setError(null);
   };
 
-  return { messages, isLoading, send, stop, reset };
+  return { messages, isLoading, error, send, retry, stop, reset };
 }

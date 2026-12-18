@@ -1,0 +1,237 @@
+/* OneUp Tech — base component styles (2.0). Colours, type, spacing, radii and motion come from tokens.css. Shapes follow the canvas "OneUp visual universe" (16 Dec 2026). */
+
+.ou-root { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 24px; }
+/* A plain link (no class) inside the system: paper with a quiet underline, never the browser's blue or purple. */
+.ou-root a:not([class]) { color: var(--ink); text-decoration-color: var(--input-border); text-underline-offset: 0.2em; }
+.ou-root a:not([class]):hover { text-decoration-color: currentColor; }
+.ou-root :focus-visible, .ou-btn:focus-visible, .ou-input:focus-visible { outline: var(--stroke-3) solid var(--focus); outline-offset: 2px; }
+
+/* A long word in a display heading breaks rather than running out of a narrow column. Size and leading stay the tokens'. */
+.ou-h1, .ou-h2, .ou-h3 { overflow-wrap: break-word; hyphens: auto; }
+/* On a narrow screen the page title scales with the viewport, as ou-headline-web does, and gets a little leading so wrapped lines do not touch. 56/56 stays the desktop token.
+   The 44px floor keeps the title above ou-h2 (36px) at every width, so the levels never invert. */
+@media (max-width: 600px) { .ou-h1 { font-size: clamp(34px, 9vw, 44px); line-height: 1.1; } }
+
+.ou-visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---------- Button ---------- */
+/* The v3 pill (design canvas, 15 December 2026): sentence case in Space Grotesk, no shadow, no glow. */
+.ou-btn {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  padding: 14px 22px;
+  font-family: var(--font-display); font-weight: 500; font-size: 16px; line-height: 1; letter-spacing: 0; text-decoration: none;
+  border: var(--stroke-1) solid transparent; border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: background-color var(--move-fast) var(--ease-out), border-color var(--move-fast) var(--ease-out), color var(--move-fast) var(--ease-out);
+}
+.ou-btn:focus-visible { outline-offset: 2px; }
+.ou-btn--primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.ou-btn--primary:hover { background: var(--accent-highlight); border-color: var(--accent-highlight); }
+.ou-btn--primary:active { background: color-mix(in srgb, var(--accent) 85%, var(--bg)); border-color: color-mix(in srgb, var(--accent) 85%, var(--bg)); transform: translateY(1px); }
+/* Dark and ghost edges use the field border (paper at 42%, 3.5:1 on bg), so a bordered control is never weaker than a text field (WCAG 1.4.11).
+   Dark sits on the highest surface step with a full-strength paper edge and the heavier weight, so it reads clearly heavier than the unfilled ghost. */
+.ou-btn--dark { background: var(--surface-top); color: var(--on-panel); border-color: var(--ink); }
+.ou-btn--dark:hover { border-color: var(--accent); }
+.ou-btn--ghost { background: transparent; color: var(--ink); border-color: var(--input-border); font-weight: 500; }
+.ou-btn--ghost:hover { border-color: var(--accent); }
+/* Pressed: the surface fills and the edge stays green, so a press differs from a hover.
+   Dark sinks to the page ground and its green edge doubles (an inset ring, so nothing moves), so the press reads clearly against the hover without a pointer. */
+.ou-btn--dark:active, .ou-btn--ghost:active { background: var(--surface); border-color: var(--accent); transform: translateY(1px); }
+.ou-btn--dark:active { background: var(--bg); box-shadow: inset 0 0 0 var(--stroke-1) var(--accent); }
+/* Small: one fixed 36px height whether or not it carries an icon; 44px on touch screens. */
+.ou-btn--sm { box-sizing: border-box; min-height: 36px; padding: 9px 18px; font-size: 14px; }
+@media (pointer: coarse) { .ou-btn--sm { min-height: 44px; } }
+/* Off: unfilled with a dashed steel edge and the lighter weight, as the form parts go quiet, so it never looks like a live dark button. */
+.ou-btn[disabled], .ou-btn[aria-disabled="true"] { background: transparent; color: var(--ink-muted); border-style: dashed; border-color: var(--line-muted); font-weight: 500; cursor: not-allowed; transform: none; box-shadow: none; }
+/* Busy (canvas 3-components Actions): the action is running. A quiet fill on the field edge; the label says what is happening. */
+.ou-btn.ou-btn--busy, .ou-btn.ou-btn--busy:hover, .ou-btn.ou-btn--busy:active { background: var(--surface); color: var(--ink-muted); border-color: var(--input-border); cursor: progress; transform: none; box-shadow: none; }
+.ou-btn__arrow { font-weight: 500; }
+
+/* ---------- Tag ---------- */
+.ou-tag {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  font-family: var(--font-mono); font-weight: 400; font-size: 14px; line-height: 20px; letter-spacing: 0.02em;
+  border: var(--stroke-1) solid var(--control-border); border-radius: var(--radius-pill);
+  background: var(--surface); color: var(--ink-muted);
+}
+/* Same weight as neutral, so selecting a tag never changes its width. */
+.ou-tag--green { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.ou-tag--panel { background: var(--panel); color: var(--on-panel-accent); border-color: var(--panel-border); }
+
+/* ---------- Panel ---------- */
+.ou-panel { background: var(--panel); color: var(--on-panel); padding: var(--space-6); border: var(--stroke-1) solid var(--panel-border); border-radius: var(--radius-card); }
+.ou-panel--raised { background: var(--surface-raised); }
+.ou-panel--top { background: var(--surface-top); }
+.ou-panel--sheet { border-radius: var(--radius-sheet); padding: var(--space-12); }
+.ou-panel__eyebrow { font: var(--text-eyebrow-web); letter-spacing: 0.18em; text-transform: uppercase; color: var(--on-panel-accent); margin: 0 0 var(--space-3); }
+.ou-panel__title { font: var(--text-h3); letter-spacing: -0.01em; margin: 0 0 var(--space-3); }
+.ou-panel__title em { font-style: normal; color: var(--accent); }
+.ou-panel__title strong { color: var(--accent-2-text); }
+.ou-panel__body { font-size: 16px; line-height: 24px; color: var(--ink-muted); margin: 0; }
+
+/* ---------- Feature tile ---------- */
+/* align-content: start keeps icon, title and body at the same heights in every tile of a row, whatever its line count.
+   The icon is the display size (28px) and no bigger; the title sits close to its sentence and further from the icon. */
+.ou-feature { display: grid; align-content: start; justify-items: center; text-align: center; gap: var(--space-1); padding: var(--space-6) var(--space-4); }
+.ou-feature__icon { display: grid; place-items: center; width: var(--icon-display); height: var(--icon-display); margin-block-end: var(--space-3); object-fit: contain; color: var(--accent); }
+.ou-feature__icon > svg { width: 100%; height: 100%; }
+.ou-feature__title { font: var(--text-title-s); color: var(--ink); margin: 0; }
+.ou-feature__body { font: var(--text-body-s); color: var(--ink-muted); margin: 0; max-inline-size: 26ch; text-wrap: balance; }
+/* Tiles are at least 200px, so three stack on a phone instead of leaving an orphan. Every tile draws a left and a top
+   hairline, pulled 1px outside; the grid clips the ones on its outer edge, so rules sit only between tiles however they wrap. */
+.ou-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); overflow: hidden; }
+.ou-features > * { border-left: var(--stroke-1) solid var(--hairline); border-top: var(--stroke-1) solid var(--hairline); margin: calc(-1 * var(--stroke-1)) 0 0 calc(-1 * var(--stroke-1)); }
+
+/* ---------- Input ---------- */
+.ou-field { display: grid; gap: var(--space-2); }
+.ou-field__label { font: var(--text-label); color: var(--ink); }
+.ou-input {
+  font: var(--text-body); color: var(--ink); background: var(--panel);
+  min-height: var(--field-height); box-sizing: border-box;
+  padding: var(--space-3) var(--space-4); border: var(--stroke-1) solid var(--input-border); border-radius: var(--radius-field);
+  transition: border-color var(--move-fast) var(--ease-out), background-color var(--move-fast) var(--ease-out);
+}
+/* Hover and pressed match Select and TextArea (forms.css). */
+.ou-input:hover { border-color: var(--ink); }
+.ou-input:active { background: var(--surface-top); }
+.ou-input::placeholder { color: var(--ink-muted); }
+.ou-input:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-field); }
+.ou-field__help { font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+.ou-field--error .ou-input { border-color: var(--danger); }
+/* Off: quiet with a dashed steel edge, as TextArea and Select; the reason goes in the help text. */
+.ou-input:disabled, .ou-input:disabled:hover, .ou-input:disabled:active, .ou-field--off .ou-input { background: transparent; color: var(--ink-muted); border-style: dashed; border-color: var(--line-muted); cursor: not-allowed; }
+.ou-field--error .ou-field__help { color: var(--danger); }
+
+@media (prefers-reduced-motion: reduce) { .ou-btn, .ou-input { transition: none; } }
+
+/* ---------- Logo (v2 lockups) ----------
+   Sizes are in em of the OneUp name, so set font-size (or use <Logo size>).
+   --c is the cap height of Space Grotesk (0.7em); the rules are written in cap heights.
+   The heart box is the approved 432-unit box of the masters, as in the guideline
+   measurements. Line heights of 0.714em make each text line box run from cap top to
+   baseline, so flex centring aligns ink, not font metrics. Calibrated on 2026-12-15
+   against the approved v2 lockup exports in innovation-founder (841ebf0). */
+.ou-logo {
+  --c: 0.7em;
+  display: inline-flex;
+  align-items: center;
+  font-size: 32px;
+  line-height: 1;
+  color: var(--logo-name);
+  vertical-align: middle;
+}
+.ou-logo__mark { display: block; flex: none; width: auto; height: calc(2.2 * var(--c)); aspect-ratio: 1; }
+.ou-logo__type { display: flex; flex-direction: column; align-items: flex-start; }
+.ou-logo__name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 0.714;
+  letter-spacing: -0.035em;
+  color: var(--logo-name);
+  white-space: nowrap;
+}
+.ou-logo__tech {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  line-height: 0.714;
+  text-transform: uppercase;
+  letter-spacing: 0.26em;
+  color: var(--logo-tech);
+  white-space: nowrap;
+}
+
+/* L1, main: heart, then OneUp, with TECH below. The heart centres on the block from
+   the name's cap top to TECH's baseline. */
+.ou-logo--l1 { gap: calc(0.45 * var(--c)); }
+.ou-logo--l1 .ou-logo__tech { font-size: max(12px, 0.34em); margin: 0.84em 0 0 0.12em; }
+
+/* L2, single line: heart, OneUp, a thin divider, TECH, all centred on the cap band. */
+.ou-logo--l2 { gap: calc(0.55 * var(--c)); }
+.ou-logo--l2 .ou-logo__type { flex-direction: row; align-items: center; }
+.ou-logo--l2 .ou-logo__divider {
+  flex: none;
+  width: 1px;
+  height: var(--c);
+  margin: 0 0.45em 0 0.42em;
+  background: var(--logo-divider);
+}
+/* Measured on the approved L2 export: TECH's letter pitch to OneUp's width is L1's (0.34em), and the divider sits
+   about 0.44em of ink from OneUp and from TECH on each side. */
+.ou-logo--l2 .ou-logo__tech { font-size: max(12px, 0.34em); }
+
+/* L3, stacked: heart above OneUp, TECH below, centred. */
+/* The heart's ink starts about 0.29 cap below its box top while TECH's ink ends on the box bottom; the matching
+   bottom padding puts the ink, not the box, on the centre, as in the approved L3 export. */
+.ou-logo--l3 { flex-direction: column; gap: calc(0.58 * var(--c)); padding-bottom: calc(0.29 * var(--c)); }
+.ou-logo--l3 .ou-logo__mark { height: calc(4.8 * var(--c)); }
+.ou-logo--l3 .ou-logo__type { align-items: center; }
+.ou-logo--l3 .ou-logo__tech { font-size: max(12px, 0.38em); margin: 0.94em -0.26em 0 0; }
+/* The heart box is wider than the stack's ink (the OneUp name is its widest line); pull the box in on both sides so the
+   ink, not the box, keeps the gap to its neighbours. Centring is unchanged. A plate keeps its full clear space. */
+.ou-logo--l3:not(.ou-logo--plate) { margin-inline: calc(-0.25 * var(--c)); }
+
+/* The heart alone; set --logo-mark for its box size. It shrinks to fit a narrower column, never overflowing it. */
+.ou-logo--mark .ou-logo__mark { width: var(--logo-mark, 32px); max-width: 100%; height: auto; }
+
+/* Clear space: one heart height of bg on every side, so stars never sit behind or near the mark. */
+.ou-logo--plate { background: var(--bg); padding: calc(2.2 * var(--c)); }
+.ou-logo--l3.ou-logo--plate { padding: calc(4.8 * var(--c)); padding-bottom: calc(5.09 * var(--c)); }
+/* The heart alone needs no lockup clearance: a quarter heart of bg on every side keeps stars off it without the
+   plate growing to three hearts wide and covering what sits beside it. */
+.ou-logo--mark.ou-logo--plate { padding: calc(var(--logo-mark, 32px) * 0.25); max-width: 100%; box-sizing: border-box; justify-content: center; }
+/* Its plate is a soft round clearing, not a box: bg under the heart, fading out before the plate's edge, so the
+   stars stop near the mark but no hard rectangle cuts the starfield or the glow when the plate is stretched. */
+.ou-logo--mark.ou-logo--plate { background: radial-gradient(circle closest-side, var(--bg) 80%, transparent); }
+
+/* ---------- Space background ----------
+   The starfield ground for heroes, slides and social images. Stars are paper at the
+   star-opacity steps, tiled at prime sizes so the pattern does not visibly repeat.
+   Keep the logo on a plate (ou-logo--plate) or in a clear area, and keep long copy
+   on a plain ground: a bright star under small text breaks contrast locally.
+   `ou-space--glow` works alone or with `ou-space`. */
+.ou-space, .ou-space--glow {
+  --star-1: color-mix(in srgb, var(--ink) calc(var(--star-opacity-1) * 100%), transparent);
+  --star-2: color-mix(in srgb, var(--ink) calc(var(--star-opacity-2) * 100%), transparent);
+  --star-3: color-mix(in srgb, var(--ink) calc(var(--star-opacity-3) * 100%), transparent);
+  --star-4: color-mix(in srgb, var(--ink) calc(var(--star-opacity-4) * 100%), transparent);
+  --star-5: color-mix(in srgb, var(--ink) calc(var(--star-opacity-5) * 100%), transparent);
+  --s: var(--star-size-sm);
+  --l: var(--star-size-lg);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 13% 21%, var(--star-1) var(--s), transparent calc(var(--s) + 0.6px)),
+    radial-gradient(circle at 71% 64%, var(--star-2) var(--s), transparent calc(var(--s) + 0.6px)),
+    radial-gradient(circle at 44% 88%, var(--star-1) var(--s), transparent calc(var(--s) + 0.6px)),
+    radial-gradient(circle at 87% 12%, var(--star-3) var(--s), transparent calc(var(--s) + 0.6px)),
+    radial-gradient(circle at 29% 47%, var(--star-2) var(--s), transparent calc(var(--s) + 0.6px)),
+    radial-gradient(circle at 58% 33%, var(--star-3) var(--s), transparent calc(var(--s) + 0.6px)),
+    radial-gradient(circle at 6% 76%, var(--star-2) var(--s), transparent calc(var(--s) + 0.6px)),
+    radial-gradient(circle at 36% 9%, var(--star-4) var(--l), transparent calc(var(--l) + 0.8px)),
+    radial-gradient(circle at 79% 41%, var(--star-1) var(--s), transparent calc(var(--s) + 0.6px)),
+    radial-gradient(circle at 62% 81%, var(--star-5) var(--l), transparent calc(var(--l) + 0.8px));
+  background-size: 173px 173px, 211px 211px, 263px 263px, 307px 307px, 359px 359px, 419px 419px, 467px 467px, 523px 523px, 587px 587px, 661px 661px;
+}
+/* A faint green haze low on the ground, for heroes and covers. One per view. */
+.ou-space--glow {
+  background-image:
+    radial-gradient(ellipse 38% 30% at 85% 100%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+    radial-gradient(ellipse 70% 55% at 85% 100%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(circle at 13% 21%, var(--star-1) var(--s), transparent calc(var(--s) + 0.6px)),
+    radial-gradient(circle at 71% 64%, var(--star-2) var(--s), transparent calc(var(--s) + 0.6px)),
+    radial-gradient(circle at 44% 88%, var(--star-1) var(--s), transparent calc(var(--s) + 0.6px)),
+    radial-gradient(circle at 87% 12%, var(--star-3) var(--s), transparent calc(var(--s) + 0.6px)),
+    radial-gradient(circle at 29% 47%, var(--star-2) var(--s), transparent calc(var(--s) + 0.6px)),
+    radial-gradient(circle at 58% 33%, var(--star-3) var(--s), transparent calc(var(--s) + 0.6px)),
+    radial-gradient(circle at 6% 76%, var(--star-2) var(--s), transparent calc(var(--s) + 0.6px)),
+    radial-gradient(circle at 36% 9%, var(--star-4) var(--l), transparent calc(var(--l) + 0.8px)),
+    radial-gradient(circle at 79% 41%, var(--star-1) var(--s), transparent calc(var(--s) + 0.6px)),
+    radial-gradient(circle at 62% 81%, var(--star-5) var(--l), transparent calc(var(--l) + 0.8px));
+  background-size: 100% 100%, 100% 100%, 173px 173px, 211px 211px, 263px 263px, 307px 307px, 359px 359px, 419px 419px, 467px 467px, 523px 523px, 587px 587px, 661px 661px;
+  background-repeat: no-repeat, no-repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat;
+}
+
+/* ---------- Eyebrow rule ---------- */
+/* v3: a short green rule before the eyebrow. Add `ou-eyebrow--rule` to `ou-eyebrow` or `ou-eyebrow-web`. */
+.ou-eyebrow--rule { display: inline-flex; align-items: center; gap: 0.75em; color: var(--accent); }
+.ou-eyebrow--rule::before { content: ""; width: clamp(24px, 1.2em, 28px); height: 2px; background: var(--accent); flex: none; }

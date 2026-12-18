@@ -1,0 +1,445 @@
+/* OneUp Tech — page parts (OU-161): Section, Split, Grid, Stack, Cluster, Facts, SiteHeader, SiteFooter, AppFrame,
+   TabBar, Composer, Portrait, Portraits, Person, Poster, and the paper ground for print. The parts the canvas pages
+   (6-made-with-it) are built from. Tokens only. Narrow behaviour uses container queries, so a part responds to its
+   own box: a phone frame, a side panel or a real phone. */
+
+/* ---------- Paper: white for print (canvas 6-made-with-it PrintProposal) ----------
+   A scope that maps the roles onto the mail tokens, so the same parts print on white. No green on paper: ink does
+   its jobs. The raised card inverts to an ink plate. */
+.ou-paper {
+  color-scheme: light;
+  --bg: var(--mail-ground);
+  --panel: var(--mail-ground);
+  --surface: var(--mail-ground);
+  --surface-raised: var(--mail-ink);
+  --surface-top: var(--mail-ground);
+  --ink: var(--mail-ink);
+  --ink-muted: var(--mail-ink-muted);
+  --on-panel: var(--mail-ink);
+  --hairline: var(--mail-rule);
+  --panel-border: var(--mail-ink);
+  --control-border: var(--mail-ink-muted);
+  --input-border: var(--mail-ink-muted);
+  --accent: var(--mail-ink);
+  --accent-text: var(--mail-ink);
+  --on-panel-accent: var(--mail-ink);
+  --accent-highlight: var(--mail-ink);
+  --on-accent: var(--mail-ground);
+  --selected: var(--mail-ink);
+  --on-selected: var(--mail-ground);
+  --line-muted: var(--mail-ink-muted);
+  --focus: var(--mail-ink);
+  --glow-accent: none;
+  background: var(--mail-ground);
+  color: var(--mail-ink);
+}
+.ou-paper .ou-card--raised, .ou-paper .ou-panel--raised {
+  --ink: var(--mail-ground);
+  --on-panel: var(--mail-ground);
+  --ink-muted: color-mix(in srgb, var(--mail-ground) 82%, var(--mail-ink));
+  --panel-border: var(--mail-ink);
+  background: var(--mail-ink);
+  color: var(--mail-ground);
+}
+/* A plan on paper: the timeline's rings and line print a step heavier, so they stay whole when the sheet is shown
+   small or copied. When nothing has started, the last stop is filled: the end state the plan works towards. */
+.ou-paper .ou-timeline__point { border-width: var(--stroke-2); }
+.ou-paper .ou-timeline--vertical .ou-timeline__stop:not(:last-child)::after { left: calc(var(--point-size) / 2 - var(--stroke-2) / 2); width: var(--stroke-2); }
+.ou-paper .ou-timeline--horizontal .ou-timeline__stop:not(:last-child)::after { top: calc(var(--point-size) / 2 - var(--stroke-2) / 2); height: var(--stroke-2); }
+.ou-paper .ou-timeline__list:not(:has([data-state="done"], [data-state="current"])) > .ou-timeline__stop:last-child .ou-timeline__point {
+  background: var(--ink); border-color: var(--ink); border-style: solid;
+}
+
+/* ---------- Section ---------- */
+.ou-section { position: relative; color: var(--ink); background-color: var(--bg); }
+.ou-section--rule { border-top: var(--stroke-1) solid var(--hairline); }
+.ou-section__inner {
+  position: relative; z-index: 1; box-sizing: border-box;
+  max-width: calc(var(--layout-max) + 2 * var(--layout-gutter)); margin-inline: auto; padding-inline: var(--layout-gutter);
+}
+.ou-section--sm > .ou-section__inner { padding-block: var(--space-12); }
+.ou-section--md > .ou-section__inner { padding-block: var(--space-16); }
+.ou-section--lg > .ou-section__inner { padding-block: var(--space-24); }
+/* Headings in a section balance their lines, so a wrapped title never leaves one word alone on its last line. */
+.ou-section__inner :is(h1, h2) { text-wrap: balance; }
+.ou-section--horizon { overflow: hidden; }
+.ou-section--horizon > .ou-section__inner { padding-bottom: calc(var(--space-24) + var(--space-8)); }
+@media (min-width: 768px) {
+  .ou-section__inner { padding-inline: calc(var(--layout-gutter) * 2); max-width: calc(var(--layout-max) + 4 * var(--layout-gutter)); }
+}
+
+/* ---------- Stack, Cluster ---------- */
+.ou-stack { display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 0; }
+ul.ou-stack, ol.ou-stack { list-style: none; }
+.ou-stack > :is(h1, h2, h3, h4, p, figure, blockquote, ul, ol, dl) { margin: 0; }
+.ou-cluster { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.ou-cluster > :is(h1, h2, h3, h4, p) { margin: 0; }
+.ou-cluster--between { justify-content: space-between; }
+.ou-cluster--end { justify-content: flex-end; }
+.ou-gap-1 { gap: var(--space-1); }
+.ou-gap-2 { gap: var(--space-2); }
+.ou-gap-3 { gap: var(--space-3); }
+.ou-gap-4 { gap: var(--space-4); }
+.ou-gap-6 { gap: var(--space-6); }
+.ou-gap-8 { gap: var(--space-8); }
+.ou-gap-12 { gap: var(--space-12); }
+.ou-gap-16 { gap: var(--space-16); }
+
+/* ---------- Split ---------- */
+.ou-split { container-type: inline-size; min-width: 0; }
+.ou-split__cols { display: grid; gap: var(--space-12); align-items: center; }
+.ou-split__cols > * { min-width: 0; }
+.ou-split--even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.ou-split--start { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+.ou-split--end { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.ou-split--third { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.ou-split--top { align-items: start; }
+@container (max-width: 720px) {
+  .ou-split__cols { grid-template-columns: minmax(0, 1fr); gap: var(--space-8); }
+  .ou-split--end-first > :last-child { order: -1; }
+}
+
+/* ---------- Grid ---------- */
+.ou-grid { container-type: inline-size; min-width: 0; }
+.ou-grid__cols { display: grid; gap: var(--space-8); margin: 0; padding: 0; list-style: none; align-items: start; }
+.ou-grid__cols > * { min-width: 0; }
+.ou-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ou-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ou-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ou-grid--rules { gap: var(--space-8) 0; align-items: stretch; }
+.ou-grid--rules > * { padding-inline: var(--space-6); }
+.ou-grid--rules > :first-child { padding-inline-start: 0; }
+.ou-grid--rules > * + * { border-inline-start: var(--stroke-1) solid var(--hairline); }
+@container (max-width: 720px) {
+  .ou-grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ou-grid--rules { column-gap: var(--space-8); }
+  .ou-grid--rules > * { padding-inline: 0; }
+  .ou-grid--rules > * + * { border-inline-start: 0; }
+}
+@container (max-width: 520px) {
+  .ou-grid--2, .ou-grid--3, .ou-grid--4 { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- Facts ---------- */
+.ou-facts-frame { container-type: inline-size; min-width: 0; }
+.ou-facts { display: grid; gap: var(--space-6) var(--space-8); margin: 0; }
+.ou-facts--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ou-facts--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ou-facts__item { display: grid; gap: var(--space-1); min-width: 0; }
+.ou-facts__label { font: var(--text-body-s); color: var(--ink-muted); }
+.ou-facts__value { margin: 0; font: var(--text-title-s); color: var(--ink); }
+.ou-facts__value:empty { display: none; }
+.ou-facts--sign .ou-facts__item { border-top: var(--stroke-1) solid var(--ink); padding-top: var(--space-3); }
+@container (max-width: 520px) {
+  .ou-facts--2, .ou-facts--3 { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- SiteHeader ---------- */
+.ou-site-header { container-type: inline-size; position: relative; z-index: 2; color: var(--ink); }
+.ou-site-header__bar {
+  box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--space-6);
+  max-width: calc(var(--layout-max) + 4 * var(--layout-gutter)); margin-inline: auto;
+  min-height: calc(var(--target) + var(--space-8)); padding: var(--space-4) calc(var(--layout-gutter) * 2);
+}
+.ou-site-header__logo { display: flex; align-items: center; }
+.ou-site-header__logo a { display: inline-flex; border-radius: var(--radius-field); text-decoration: none; color: inherit; }
+.ou-site-header__links { display: flex; align-items: center; gap: var(--space-2) var(--space-6); margin: 0; padding: 0; list-style: none; }
+.ou-site-header__link {
+  display: inline-flex; align-items: center; min-height: var(--target);
+  font: var(--text-title-s); color: var(--ink); text-decoration: none;
+  border-radius: var(--radius-pill); transition: color var(--move-fast) var(--ease-out);
+}
+.ou-site-header__link:hover { color: var(--accent-text); }
+.ou-site-header__link, .ou-site-header__action .ou-btn { white-space: nowrap; }
+.ou-site-header__link[aria-current="page"] { text-decoration: underline; text-underline-offset: calc(var(--space-1) + var(--stroke-2)); text-decoration-thickness: var(--stroke-2); text-decoration-color: var(--accent); }
+.ou-site-header :is(a, button):focus-visible { outline: var(--stroke-3) solid var(--focus); outline-offset: 2px; }
+.ou-site-header__toggle { display: none; }
+.ou-site-header__menu { display: none; }
+/* Folds before the links and the action would wrap: a logo, three links and a button need about 900px. */
+@container (max-width: 900px) {
+  .ou-site-header__bar { padding-inline: var(--layout-gutter); }
+  .ou-site-header__nav { display: none; }
+  .ou-site-header__toggle { display: inline-flex; }
+  .ou-site-header--open .ou-site-header__menu {
+    display: block; padding: 0 var(--layout-gutter) var(--space-6);
+    border-bottom: var(--stroke-1) solid var(--hairline); background: var(--bg);
+  }
+  .ou-site-header__menu .ou-site-header__links { flex-direction: column; align-items: stretch; gap: var(--space-1); }
+  .ou-site-header__menu .ou-site-header__action { margin-top: var(--space-3); }
+}
+@media (prefers-reduced-motion: reduce) { .ou-site-header__link { transition: none; } }
+
+/* ---------- SiteFooter ---------- */
+.ou-site-footer { container-type: inline-size; border-top: var(--stroke-1) solid var(--hairline); background: var(--bg); color: var(--ink); }
+.ou-site-footer__inner {
+  box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6) var(--space-12);
+  max-width: calc(var(--layout-max) + 4 * var(--layout-gutter)); margin-inline: auto; padding: calc(var(--space-8) + var(--space-2)) calc(var(--layout-gutter) * 2);
+}
+.ou-site-footer__links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: 0; padding: 0; list-style: none; }
+.ou-site-footer__link {
+  display: inline-flex; align-items: center; min-height: var(--target);
+  font: var(--text-body-s); font-weight: 500; color: var(--ink); text-decoration: none; border-radius: var(--radius-pill);
+  transition: color var(--move-fast) var(--ease-out);
+}
+/* As in the header: no underline at rest, so an underline only ever means "you are here". */
+.ou-site-footer__link:hover { color: var(--accent-text); }
+.ou-site-footer__link[aria-current="page"] { text-decoration: underline; text-underline-offset: calc(var(--space-1) + var(--stroke-2)); text-decoration-thickness: var(--stroke-2); text-decoration-color: var(--accent); }
+.ou-site-footer__link:focus-visible { outline: var(--stroke-3) solid var(--focus); outline-offset: 2px; }
+.ou-site-footer__legal { margin: 0 0 0 auto; font: var(--text-mono-s); color: var(--ink-muted); }
+/* Once the row wraps, the legal line takes its own row on the logo's left edge rather than floating right. */
+@container (max-width: 1100px) {
+  .ou-site-footer__legal { margin: 0; flex-basis: 100%; }
+}
+@container (max-width: 720px) {
+  .ou-site-footer__inner { flex-direction: column; align-items: flex-start; gap: var(--space-4); padding: var(--space-8) var(--layout-gutter); }
+  .ou-site-footer__legal { flex-basis: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .ou-site-footer__link { transition: none; } }
+
+/* ---------- AppFrame ---------- */
+.ou-app { container-type: inline-size; min-width: 0; color: var(--ink); background: var(--bg); }
+.ou-app__grid { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 100%; }
+.ou-app--fill { min-height: 100dvh; display: grid; }
+.ou-app--side { grid-template-columns: calc(var(--space-24) * 2.5) minmax(0, 1fr); }
+.ou-app--side.ou-app--aside { grid-template-columns: calc(var(--space-24) * 2.5) minmax(0, 1fr) calc(var(--space-24) * 4); }
+.ou-app--aside:not(.ou-app--side) { grid-template-columns: minmax(0, 1fr) calc(var(--space-24) * 4); }
+.ou-app__side, .ou-app__main, .ou-app__aside { box-sizing: border-box; min-width: 0; }
+.ou-app__side {
+  display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-8) var(--space-4);
+  border-inline-end: var(--stroke-1) solid var(--hairline);
+}
+.ou-app__side > :last-child:not(:first-child) { margin-top: auto; }
+.ou-app__main { display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-8) var(--space-8) var(--space-12); }
+.ou-app__aside {
+  display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-8) var(--space-6);
+  border-inline-start: var(--stroke-1) solid var(--hairline); background: var(--bg);
+}
+.ou-app__aside > :last-child:not(:first-child) { margin-top: auto; }
+.ou-app__main > :is(h1, h2, h3, p), .ou-app__aside > :is(h1, h2, h3, p) { margin: 0; }
+.ou-app__footer {
+  position: relative; z-index: 2; margin-top: auto;
+  padding-block: var(--space-3); background: var(--bg);
+}
+/* Pinning only makes sense when the frame is the screen (`fill`): a frame in the flow of a page would float its
+   footer and tab bar over its own content while it is below the fold. */
+.ou-app--fill .ou-app__footer { position: sticky; bottom: 0; }
+.ou-app__tab-bar { display: none; }
+@container (max-width: 1100px) {
+  .ou-app--aside.ou-app--side { grid-template-columns: calc(var(--space-24) * 2.5) minmax(0, 1fr); }
+  .ou-app--aside:not(.ou-app--side) { grid-template-columns: minmax(0, 1fr); }
+  .ou-app--aside .ou-app__aside { grid-column: -2 / -1; border-inline-start: 0; border-top: var(--stroke-1) solid var(--hairline); }
+}
+@container (max-width: 768px) {
+  .ou-app__grid, .ou-app--side, .ou-app--side.ou-app--aside { grid-template-columns: minmax(0, 1fr); }
+  .ou-app__side { display: none; }
+  .ou-app__main { padding: var(--space-6) var(--layout-gutter) var(--space-8); gap: var(--space-6); }
+  .ou-app__aside { grid-column: auto; padding: var(--space-6) var(--layout-gutter); }
+  /* Cards on a phone are compact: their titles take the small heading size. */
+  .ou-app__main .ou-card__title { font: var(--text-h4); }
+  /* The footer (a composer) sits just above the tab bar: the bar is a target plus its padding and border. */
+  .ou-app--fill .ou-app--tabs .ou-app__footer { bottom: calc(var(--target) + var(--space-1) * 3 + var(--space-3) + var(--space-4) + var(--stroke-1) * 2); }
+  .ou-app__tab-bar {
+    display: block; position: relative; z-index: 2;
+    padding: var(--space-3) var(--layout-gutter) var(--space-4); background: var(--bg);
+  }
+  .ou-app--fill .ou-app__tab-bar { position: sticky; bottom: 0; }
+  /* What scrolls under the pinned footer and tab bar fades out above them, so a cut line reads as "more below". */
+  .ou-app--fill :is(.ou-app__footer, .ou-app__tab-bar)::before {
+    content: ""; position: absolute; inset-inline: 0; bottom: 100%; height: var(--space-8);
+    background: linear-gradient(to bottom, transparent, var(--bg)); pointer-events: none;
+  }
+  /* Over the tab bar alone, where a whole row of work can sit cut under it, the fade runs a full row's height. */
+  .ou-app--fill .ou-app__tab-bar::before {
+    height: var(--space-16);
+    background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--bg) 85%, transparent) 60%, var(--bg));
+  }
+  .ou-app--fill .ou-app__grid:has(.ou-app__footer) .ou-app__tab-bar::before { display: none; }
+}
+
+/* ---------- TabBar ---------- */
+.ou-tab-bar {
+  box-sizing: border-box; padding: var(--space-1);
+  background: var(--panel); border: var(--stroke-1) solid var(--panel-border); border-radius: var(--radius-pill);
+}
+/* Every tab gets an equal, fixed slot and sits centred in it, so no icon moves when the current tab changes. The
+   current pill is one fixed width on every screen, its slot plus a space-2 spill each side: it spills evenly into the
+   gaps beside it and keeps at least space-2 clear of a neighbour's target, and the list's inline padding (also space-2)
+   keeps an end pill inside the bar, inset as far as the bar's own padding. A longer name grows the pill. */
+.ou-tab-bar__list {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: center;
+  margin: 0; padding: 0 var(--space-2); list-style: none;
+}
+.ou-tab-bar__row { display: flex; justify-content: center; min-width: 0; }
+.ou-tab-bar__item {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); box-sizing: border-box;
+  flex: none; min-width: var(--target); min-height: calc(var(--target) + var(--space-1)); padding: 0 var(--space-2); white-space: nowrap;
+  border-radius: var(--radius-pill); color: var(--ink); text-decoration: none; font: var(--text-title-s);
+  transition: background-color var(--move-fast) var(--ease-out), color var(--move-fast) var(--ease-out);
+}
+.ou-tab-bar__item:hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.ou-tab-bar__item--current, .ou-tab-bar__item--current:hover { background: var(--selected); color: var(--on-selected); }
+.ou-tab-bar__item--current { min-width: calc(100% + var(--space-4)); }
+.ou-tab-bar__item:focus-visible { outline: var(--stroke-3) solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .ou-tab-bar__item { transition: none; } }
+
+/* ---------- Composer ---------- */
+.ou-composer {
+  display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box;
+  min-height: calc(var(--field-height) + var(--space-2)); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-6);
+  background: var(--bg); border: var(--stroke-1) solid var(--input-border); border-radius: var(--radius-pill);
+}
+.ou-composer:has(.ou-composer__input:focus-visible) { outline: none; border-color: var(--accent); box-shadow: var(--focus-field); }
+/* One focus shape: the pill rings when the field has focus; the field itself draws none (beats `.ou-root :focus-visible`).
+   The send button keeps its own ring and the pill stays quiet then. */
+.ou-composer .ou-composer__input:focus-visible { outline: none; }
+.ou-composer__input {
+  flex: 1; min-width: 0; min-height: var(--target); border: 0; outline: 0; background: transparent;
+  font: var(--text-body); color: var(--ink);
+}
+.ou-composer__input::placeholder { color: var(--ink-muted); }
+.ou-composer__input:disabled { cursor: not-allowed; }
+
+/* ---------- Portrait, Portraits ---------- */
+.ou-portrait { --ou-portrait-size: calc(var(--space-24) * 2); min-width: 0; display: grid; justify-items: center; gap: var(--space-3); margin: 0; text-align: center; }
+.ou-portrait--lg { --ou-portrait-size: calc(var(--space-24) * 2 + var(--space-8)); }
+.ou-portrait__ring {
+  display: grid; place-items: center; box-sizing: border-box; overflow: hidden;
+  width: min(var(--ou-portrait-size), 100%); aspect-ratio: 1; padding: var(--space-3);
+  border: var(--stroke-2) solid var(--ink); border-radius: var(--radius-pill); background: var(--surface-top);
+}
+.ou-portrait--lg .ou-portrait__ring { border-width: var(--stroke-3); }
+.ou-portrait__img { width: calc(100% + 2 * var(--space-3)); height: calc(100% + 2 * var(--space-3)); object-fit: cover; }
+.ou-portrait__placeholder { font: var(--text-mono-s); color: var(--ink-muted); }
+.ou-portrait--lg .ou-portrait__placeholder { font: var(--text-caption-mono); }
+.ou-portrait__by { display: grid; gap: var(--space-1); }
+.ou-portrait__name { font: var(--text-title-s); color: var(--ink); }
+.ou-portrait__role { font: var(--text-body-s); color: var(--ink-muted); }
+.ou-portrait--lg .ou-portrait__name { font: var(--text-h3); }
+.ou-portrait--lg .ou-portrait__role { font: var(--text-lead); }
+
+.ou-portraits-frame { container-type: inline-size; min-width: 0; }
+.ou-portraits { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-8); }
+.ou-portraits > .ou-portrait { position: relative; z-index: 1; flex: 0 1 var(--ou-portrait-size); width: var(--ou-portrait-size); }
+/* The line runs through the middle of the circles, behind them. */
+.ou-portraits::before {
+  content: ""; position: absolute; z-index: 0; inset-inline: var(--space-24);
+  top: calc((var(--space-24) * 2) / 2); height: var(--stroke-2); background: var(--accent);
+}
+.ou-portraits--start { justify-content: flex-start; }
+.ou-portraits--start::before { inset-inline: var(--space-2) calc((var(--space-24) * 2) / 2); }
+.ou-portraits--start:has(.ou-portrait--lg)::before { inset-inline-end: calc((var(--space-24) * 2 + var(--space-8)) / 2); }
+.ou-portraits:has(.ou-portrait--lg)::before { top: calc((var(--space-24) * 2 + var(--space-8)) / 2); }
+.ou-portraits__start {
+  position: relative; z-index: 1; flex: none; align-self: flex-start; width: var(--point-size); height: var(--point-size);
+  margin-top: calc((var(--space-24) * 2) / 2 - var(--point-size) / 2); border-radius: var(--radius-pill); background: var(--selected);
+}
+.ou-portraits:has(.ou-portrait--lg) .ou-portraits__start { margin-top: calc((var(--space-24) * 2 + var(--space-8)) / 2 - var(--point-size) / 2); }
+.ou-portraits--start > .ou-portrait { margin-inline-start: auto; }
+@container (max-width: 520px) {
+  .ou-portraits { flex-direction: column; align-items: center; gap: var(--space-12); }
+  .ou-portraits > .ou-portrait { flex: none; max-width: 100%; }
+  /* Stacked, the line runs from one caption to the next circle, never through a caption. */
+  .ou-portraits::before { content: none; }
+  .ou-portraits > :is(.ou-portrait, .ou-portraits__start) + .ou-portrait::before {
+    content: ""; position: absolute; left: calc(50% - var(--stroke-2) / 2);
+    bottom: 100%; height: calc(var(--space-12) - var(--space-2)); width: var(--stroke-2);
+    background: var(--accent);
+  }
+  .ou-portraits > .ou-portraits__start + .ou-portrait::before { height: var(--space-12); }
+  .ou-portraits--start > .ou-portrait { margin-inline-start: 0; }
+  .ou-portraits__start { align-self: center; margin-top: 0; }
+}
+
+/* ---------- Person ---------- */
+.ou-person { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.ou-person__avatar { display: inline-flex; flex: none; }
+.ou-person__text { display: grid; min-width: 0; flex: 1; }
+.ou-person__name { font: var(--text-title-s); color: var(--ink); overflow-wrap: anywhere; }
+.ou-person__detail { font: var(--text-body-s); color: var(--ink-muted); }
+.ou-person__end { flex: none; font: var(--text-mono-s); color: var(--ink-muted); }
+
+/* ---------- Poster ----------
+   Fixed formats for posts, slides and print, laid out at their export size. Scale the display with a CSS transform;
+   export at 1×. Type uses the slide tokens. Margins: 88 px on 1080-wide posts, 96 on slides, 72 on link previews,
+   48 on A4. */
+.ou-poster {
+  --ou-poster-margin: calc(var(--space-24) - var(--space-2));
+  position: relative; overflow: hidden; box-sizing: border-box;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--space-12);
+  padding: var(--ou-poster-margin);
+  background-color: var(--bg); color: var(--ink); font-family: var(--font-body);
+}
+.ou-poster--portrait { width: 1080px; height: 1350px; }
+.ou-poster--square { width: 1080px; height: 1080px; }
+.ou-poster--slide { width: 1920px; height: 1080px; --ou-poster-margin: var(--space-24); }
+.ou-poster--wide { width: 1200px; height: 630px; --ou-poster-margin: calc(var(--space-16) + var(--space-2)); gap: var(--space-8); }
+.ou-poster--a4 { width: 794px; height: 1123px; --ou-poster-margin: var(--space-12); gap: var(--space-8); }
+.ou-poster > :not(.ou-facets) { position: relative; z-index: 1; min-width: 0; }
+.ou-poster__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); }
+.ou-poster__counter { font: var(--text-eyebrow); letter-spacing: 0.18em; color: var(--ink); }
+.ou-poster__body { display: flex; flex-direction: column; gap: var(--space-8); min-height: 0; }
+/* The head sits one poster margin above text, so the logo row is not crowded into the eyebrow. Art that opens the body
+   brings its own space, and a fixed-size mark there has no room to give. */
+.ou-poster__head + .ou-poster__body:not(:has(> .ou-poster__art:first-child)) { margin-top: calc(var(--ou-poster-margin) - var(--space-12)); }
+.ou-poster__body--center { justify-content: center; }
+.ou-poster__body--end { justify-content: flex-end; }
+.ou-poster__body > :is(h1, h2, h3, p) { margin: 0; }
+.ou-poster__eyebrow {
+  display: inline-flex; align-items: center; gap: 0.75em; margin: 0;
+  font: var(--text-eyebrow); letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent);
+}
+.ou-poster__eyebrow::before { content: ""; flex: none; width: 1.2em; height: var(--stroke-2); background: var(--accent); }
+.ou-poster__title { font: var(--text-h1); letter-spacing: -0.035em; color: var(--ink); text-wrap: balance; }
+.ou-poster__title--xl { font: var(--text-headline-xl); letter-spacing: -0.035em; }
+.ou-poster__title--2xl { font: var(--text-headline-2xl); letter-spacing: -0.035em; }
+.ou-poster__title--3xl { font: var(--text-headline-3xl); letter-spacing: -0.035em; }
+.ou-poster__title--4xl { font: var(--text-headline-4xl); letter-spacing: -0.035em; }
+.ou-poster__title em { font-style: normal; color: var(--accent-text); }
+.ou-poster__lead { font: var(--text-slide-lead); color: var(--ink-muted); max-width: 30em; }
+.ou-poster--a4 .ou-poster__title { font: var(--text-h1); }
+.ou-poster--a4 .ou-card__title { font: var(--text-h4); }
+.ou-poster--a4 .ou-poster__lead, .ou-poster--wide .ou-poster__lead { font: var(--text-body); }
+.ou-poster__art { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+.ou-poster__foot {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-6);
+  font: var(--text-eyebrow); letter-spacing: 0.04em; color: var(--ink);
+}
+.ou-poster__foot--rule { border-top: var(--stroke-1) solid var(--control-border); padding-top: var(--space-6); }
+.ou-poster__foot-start { color: var(--ink-muted); }
+.ou-poster--a4 .ou-poster__foot, .ou-poster--a4 .ou-poster__counter { font: var(--text-body-s); letter-spacing: 0; }
+@media print {
+  .ou-poster--a4 { width: auto; height: auto; min-height: 100vh; }
+}
+.ou-poster__foot > .ou-facts-frame { flex: 1; }
+.ou-poster__art > .ou-logo--mark { align-self: flex-start; }
+/* On a poster the cover horizon rises to half the height, so it meets the title rather than leaving a dead band. */
+.ou-poster > .ou-facets--cover { height: 50%; }
+
+/* A logo on the starfield takes the opt-in clear-space plate (`<Logo plate />`, ou-logo--plate); nothing here paints
+   behind it, and there are no shadows on pages. In the head the plate keeps its clear space but pulls it out into the
+   poster margin, so the visible mark sits on the same left edge as the eyebrow and title, and the head is only as
+   tall as the logo. */
+.ou-poster__head .ou-logo--plate { margin-block: calc(-2.2 * var(--c)); margin-inline-start: calc(-2.2 * var(--c)); }
+.ou-poster__head .ou-logo--l3.ou-logo--plate { margin-block: calc(-4.8 * var(--c)); margin-inline-start: calc(-4.8 * var(--c)); }
+.ou-poster__head .ou-logo--mark.ou-logo--plate { margin-block: calc(var(--logo-mark, 32px) * -0.25); margin-inline-start: calc(var(--logo-mark, 32px) * -0.25); }
+/* The hero heart in the art slot does the same, so it starts on the title's left edge and its plate does not make the
+   art area taller than the heart. */
+.ou-poster__art > .ou-logo--mark.ou-logo--plate { margin-block: calc(var(--logo-mark, 32px) * -0.25); margin-inline-start: calc(var(--logo-mark, 32px) * -0.25); }
+/* The mark's viewBox keeps about 7% empty on each side of the heart. At hero size that reads as an indent, so the
+   heart is pulled left by that much of its own width and its left tip lands on the title's edge. */
+.ou-poster__art > .ou-logo--mark .ou-logo__mark { translate: -7% 0; }
+
+/* A portrait credit on a poster reads at post size: the name in h2, the role in slide body, the placeholder in mono
+   at slide body size. */
+.ou-poster .ou-portrait--lg .ou-portrait__name { font: var(--text-h2); }
+.ou-poster .ou-portrait--lg .ou-portrait__role { font: var(--text-slide-body); }
+.ou-poster .ou-portrait--lg .ou-portrait__placeholder { font: var(--text-slide-body); font-family: var(--font-mono); }
+
+/* Idea graphs on a poster read at slide size: node names at the slide lead size (34px, in the body face; the name
+   inherits it, graphs.css), their notes in slide body below them, so a name always outranks its note; the centre in
+   h2. */
+.ou-poster .ou-graph__label { font: var(--text-slide-lead); max-width: 10em; }
+.ou-poster .ou-graph__note { font: var(--text-slide-body); color: var(--ink-muted); }
+.ou-poster .ou-graph__label--centre .ou-graph__name { font: var(--text-h2); }
+.ou-poster .ou-graph__label--above { transform: translate(-50%, calc(-100% - var(--space-6))); }
+.ou-poster .ou-graph__label--below { transform: translate(-50%, var(--space-6)); }

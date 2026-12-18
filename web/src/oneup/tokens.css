@@ -1,0 +1,302 @@
+/* OneUp Tech — Constellation. Generated from tokens/src/ by scripts/build-tokens.mjs; do not edit. Dark only. */
+:root {
+  color-scheme: dark;
+  --green-500: #9cd908; /* Electric green, the one accent: actions, the highlighted phrase, graph lines, focus. 11:1 on `charcoal-900`. */
+  --green-300: #c4ef5a; /* Bright core of graph nodes and sparkles. Decorative only. */
+  --rose-500: #ff3366; /* Logo rose: TECH in the lockup and the heart's lit facets. The second colour: errors, the needs-attention point (one per view), and every failure inside workflow diagrams. 5.3:1 on `charcoal-900`; text on a rose fill is `charcoal-900` (5.3:1). */
+  --charcoal-900: #111312; /* Ground. */
+  --charcoal-850: #181b19; /* Panels. */
+  --charcoal-800: #1c1f1d; /* Raised surfaces. */
+  --charcoal-700: #23272a; /* Highest surface step. */
+  --steel-500: #6f7470; /* Supporting lines, the not-started ring and switched-off controls (`line-muted`). 3.9:1 on `charcoal-900`; never for text. */
+  --paper-100: #efe7d3; /* Logo paper: the OneUp name, headlines and body text, and the fill for things that are on or done (`selected`). Never a page or panel ground. 15.1:1 on `charcoal-900`. */
+  --bg: var(--charcoal-900); /* Page and slide ground: the starfield sits on it. */
+  --panel: var(--charcoal-850); /* Panels and control surfaces on `bg`. */
+  --panel-border: rgba(239, 231, 211, 0.14); /* Hairline around panels and inputs: paper at 14%. */
+  --surface-raised: var(--charcoal-800); /* A panel on a panel: raised cards, the composer in a conversation (canvas 2-foundations Colour). */
+  --surface-top: var(--charcoal-700); /* The highest surface: menus, dialogs, avatars (canvas 2-foundations Colour). */
+  --ink: var(--paper-100); /* Headlines and body text, the logo's paper (15.1:1 on `bg`, 14.1:1 on `panel`). */
+  --ink-muted: rgba(239, 231, 211, 0.7); /* Secondary text: paper at 70%, as the logo standards set (7.8:1 on `bg`, 7.5:1 on `panel`). */
+  --accent: var(--green-500); /* Eyebrows, the highlighted headline phrase, graph lines, primary action fill (11:1 on `bg`). */
+  --accent-highlight: var(--green-300); /* Lighter green: the primary button's hover fill and graph nodes. */
+  --on-accent: var(--charcoal-900); /* Text on an `accent` fill (11:1). */
+  --focus: var(--green-500); /* Focus ring: 3px solid, 2px offset (11:1 on `bg`). */
+  --surface: rgba(239, 231, 211, 0.05); /* Quiet fill for tags, filters at rest and disabled controls: paper at 5%. */
+  --hairline: var(--panel-border); /* Dividers between tiles. */
+  --control-border: rgba(239, 231, 211, 0.2); /* Border of tags and secondary buttons: paper at 20%. Inputs use `input-border`. */
+  --input-border: rgba(239, 231, 211, 0.42); /* Border of text inputs: paper at 42%, 3.5:1 on `bg`, so the field reads as a field (WCAG 1.4.11). */
+  --on-panel: var(--paper-100); /* Text on `panel`. */
+  --on-panel-accent: var(--green-500); /* Accent text on `panel` (10:1). */
+  --danger: var(--rose-500); /* Errors, always with a word or icon (5.3:1 on `bg`). */
+  --success: var(--green-500); /* Success text. */
+  --accent-text: var(--green-500); /* Green words in running text (11:1 on `bg`). */
+  --accent-2: var(--rose-500); /* The second colour, the logo rose: TECH, errors and the needs-attention point, one per view; in workflow diagrams, every failure. Never a second accent fighting green. */
+  --on-accent-2: var(--charcoal-900); /* Text on an `accent-2` fill (5.3:1). */
+  --accent-2-text: var(--rose-500); /* Rose words in running text (5.3:1 on `bg`, 4.9:1 on `panel`). */
+  --selected: var(--paper-100); /* Fill for things that are on or done: selected filters, ticked boxes, done points (canvas 3-components PartStates, 2-foundations Points). Never a page or panel ground. */
+  --on-selected: var(--charcoal-900); /* Text and ticks on a `selected` fill (15.1:1). */
+  --line-muted: var(--steel-500); /* Supporting lines, dashed not-started rings and switched-off controls; never text (3.9:1 on `bg`). */
+  --logo-name: var(--paper-100); /* The OneUp name in every lockup. Never recoloured. */
+  --logo-tech: var(--rose-500); /* TECH in every lockup. */
+  --logo-divider: rgba(239, 231, 211, 0.3); /* The 1px divider in the L2 lockup: paper at 30%. */
+  --mail-ground: #ffffff; /* Light contexts only, where the client sets a white page: the email signature. Never a page or slide ground. */
+  --mail-ink: var(--charcoal-900); /* Text on `mail-ground` (18.7:1). */
+  --mail-ink-muted: #4a4f4c; /* Secondary text on `mail-ground` (8.4:1). */
+  --mail-rule: #d0d0d0; /* Divider on `mail-ground`. */
+  --radius-0: 0px; /* Square: print rules and full-bleed bands only. */
+  --radius-field: 14px; /* Fields: inputs, selects, text areas, search (canvas 1-start Shape). */
+  --radius-tick: 8px; /* Tickboxes (canvas build notes Spec). */
+  --radius-card: 24px; /* Panels, cards, messages and alerts (canvas 1-start Shape). */
+  --radius-sheet: 36px; /* Large sections and dialogs (canvas 1-start Shape). */
+  --radius-pill: 999px; /* Buttons, tags, filters, icon buttons and avatars. */
+  --radius-icon: 22.3%; /* App icon tile corner, as the approved v3 app icon (98 on 440). */
+  --glow-accent: 0 0 32px rgba(156, 217, 8, 0.45); /* Glow on the main line of a graph only. Points use `glow-point`. Never on headlines, text or the logo (v3, OU-152). */
+  --glow-point: 0 0 10px rgba(156, 217, 8, 0.3); /* Glow on a lit point at rest: soft and wide, never a hard ring (happening now, loading, thinking). Refined 18 December 2026 (OU-165). */
+  --glow-point-peak: 0 0 12px rgba(156, 217, 8, 0.46); /* The top of a breath: a little brighter, never harder, and within 1.5x a 16px point (OU-165). */
+  --glow-live: 0 0 12px rgba(184, 240, 48, 0.42); /* The live point or the result: the one light allowed to read a little stronger than happening now (OU-165). */
+  --glow-scale: 1.5; /* The largest a light may be, as a multiple of its point. Halos, pools and breaths stay inside it (OU-165). */
+  --focus-field: 0 0 0 4px rgba(156, 217, 8, 0.14); /* Focus on text fields (input, select, text area, search, composer): the 1px edge turns green and a faint green halo hugs it, like a lit line in the graph. Buttons and other parts keep the 3px `focus` ring (Diego, 17 December 2026). */
+  --graph-line-width: 2px; /* Stroke of the node-and-line graphs. */
+  --graph-blur-near: 3px; /* Bloom around a graph line or node (canvas feGaussianBlur 3). */
+  --graph-blur-mid: 5px; /* Sparkle halo (canvas feGaussianBlur 5). */
+  --graph-blur-far: 9px; /* Wide halo behind the central node (canvas feGaussianBlur 9). */
+  --star-opacity-1: 0.2; /* Faintest starfield layer. */
+  --star-opacity-2: 0.3; /* Starfield. */
+  --star-opacity-3: 0.4; /* Starfield. */
+  --star-opacity-4: 0.55; /* Starfield, near layer. */
+  --star-opacity-5: 0.8; /* Brightest stars. */
+  --star-size-sm: 1px; /* Most stars in `ou-space`. */
+  --star-size-lg: 1.5px; /* The few brighter stars in `ou-space`. */
+  --diagram-shade-light: rgba(239, 231, 211, 0.2); /* Workflow diagrams only: the soft highlight on balls and faces (paper at 20%). Shading is allowed nowhere else (OU-160). */
+  --diagram-shade-dark: rgba(17, 19, 18, 0.46); /* Workflow diagrams only: the soft shade on the far side of balls and cylinders (charcoal at 46%). */
+  --diagram-floor: rgba(239, 231, 211, 0.055); /* Workflow diagrams only: the floor at its nearest edge, fading to nothing at the back (paper at 5.5%). */
+  --diagram-grid: rgba(239, 231, 211, 0.2); /* Workflow diagrams only: floor lines at their nearest, fading towards the back (paper at 20%). */
+  --diagram-floor-shadow: rgba(17, 19, 18, 0.62); /* Workflow diagrams only: the faint shadow under each step on the floor (charcoal at 62%). */
+  --diagram-done-glow: rgba(156, 217, 8, 0.3); /* Workflow diagrams only: the soft green pool under and around a done step (green at 30%). */
+  --move-fast: 160ms; /* Colour change on hover or press. Never lift or grow (canvas 5-motion MoveRules). */
+  --move-in: 240ms; /* A card, menu or message appearing, rising 8px. Never bounce. */
+  --move-along: 600ms; /* The live point moving along a line when a step finishes. Not looped; only lights breathe (OU-165). */
+  --move-draw: 1100ms; /* A line or curve drawing once, on first view. Never replayed on scroll. */
+  --move-rise: 8px; /* How far an appearing card, menu or message rises. */
+  --move-breathe: 2400ms; /* One breath of a lit point while work is running: the glow fades up and back. Stops when the step finishes; steady with reduced motion (OU-165). */
+  --move-flow: 1400ms; /* One pass of light along the main line while a step runs, or across a thinking label (OU-165). */
+  --move-stream: 220ms; /* Each piece of streamed text fading in as it arrives (OU-165). */
+  --ease-out: cubic-bezier(.22, 1, .36, 1); /* Things arriving. */
+  --ease-in-out: cubic-bezier(.45, 0, .55, 1); /* Breathing and flowing: things that keep going while work runs (OU-165). */
+  --target: 44px; /* The smallest thing you can tap: icon buttons, tickbox rows, avatars. */
+  --field-height: 50px; /* Height of a single-line field or select (canvas build notes Spec). */
+  --point-size: 16px; /* A status point; 20px in Steps (`point-size-lg`). Refined from 22px (OU-165). */
+  --point-size-lg: 20px; /* A status point in Steps. Refined from 28px (OU-165). */
+  --icon-sm: 16px; /* Icons inside small controls, tags and dense lists (OU-165). */
+  --icon-md: 18px; /* The default interface icon: buttons, menus, fields, messages (OU-165). */
+  --icon-lg: 20px; /* The largest interface icon: icon buttons and section heads. Nothing in the interface is bigger (OU-165). */
+  --icon-display: 28px; /* Display icons in feature tiles and empty states only, never in controls (OU-165). */
+  --icon-stroke: 1.5; /* Line weight of every icon on its 24-unit grid: fine, round ends (OU-165). */
+  --avatar-sm: 24px; /* Avatars in dense rows, lists and graph nodes (OU-165). */
+  --avatar-md: 32px; /* The default avatar: messages, people rows (OU-165). */
+  --avatar-lg: 40px; /* The largest avatar: a profile header. Replaces the 76px large avatar (OU-165). */
+  --layout-max: 1152px; /* Widest content column: twelve columns, 24px gutters (canvas 2-foundations Icons). */
+  --layout-gutter: 24px; /* Gap between columns, and the side margin on a phone. */
+  --space-1: 4px; /* The base unit. Icon gaps, outline offsets. */
+  --space-2: 8px; /* Tag padding, tight stacks. */
+  --space-3: 12px; /* Input padding and small gaps. */
+  --space-4: 16px; /* Card padding (compact), form gaps. */
+  --space-6: 24px; /* Card and panel padding. */
+  --space-8: 32px; /* Gaps between cards in a grid. */
+  --space-12: 48px; /* Section inner padding. */
+  --space-16: 64px; /* Between sections. */
+  --space-24: 96px; /* Hero padding. */
+  --stroke-1: 1px; /* Hairlines. */
+  --stroke-2: 2px; /* Eyebrow rule and graph accents. */
+  --stroke-3: 3px; /* Focus ring. */
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "DM Sans", system-ui, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, monospace;
+  --text-headline-4xl: 700 118px/116px var(--font-display); /* Portrait post cover over a facets horizon (1080 x 1350 poster). Plain paper, no glow. */
+  --text-headline-3xl: 700 104px/104px var(--font-display); /* Portrait post cover with the heart (1080 x 1350 poster). Plain paper, no glow. */
+  --text-headline-2xl: 700 92px/96px var(--font-display); /* Square post and slide headline (1080 x 1080 and 1920 x 1080 posters). Plain paper, no glow. */
+  --text-headline-xl: 700 84px/88px var(--font-display); /* Social slide and banner headline (1080px canvas). Plain paper, no glow; tracking matches the logo name. */
+  --text-headline-web: 600 clamp(34px, 4vw, 52px)/1.04 var(--font-display); /* Web hero headline. Plain paper, no glow. Weight 600 (OU-165). */
+  --text-h1: 600 44px/48px var(--font-display); /* Page title. Weight 600, one step smaller than 2.0 (OU-165). */
+  --text-h2: 600 30px/36px var(--font-display); /* Section headings. */
+  --text-h3: 600 20px/28px var(--font-display); /* Card and panel headings. */
+  --text-h4: 600 17px/24px var(--font-display); /* Small headings. */
+  --text-title-s: 500 16px/24px var(--font-display); /* Names and values at body size in the display face: names beside an avatar, fact values, timeline stops, tab-bar places, file names. Weight 500: it names things, it is not a heading (OU-165). */
+  --text-eyebrow: 400 22px/30px var(--font-mono); /* Slide eyebrow, in `accent`; optionally after a short green rule (`ou-eyebrow--rule`). */
+  --text-eyebrow-web: 400 14px/20px var(--font-mono); /* Web eyebrows and section labels, in `accent`, uppercase; optionally after a short green rule (`ou-eyebrow--rule`). 14px is the floor (canvas 2-foundations Type). */
+  --text-caption-mono: 400 18px/24px var(--font-mono); /* Graph labels under nodes and small mono notes, in `ink-muted`. Mono is 14px or larger, never whole paragraphs. */
+  --text-code: 400 14px/20px var(--font-mono); /* Terminal prompts and code. */
+  --text-mono-s: 400 14px/20px var(--font-mono); /* Small mono: stats, file names, axis labels. The smallest mono size (canvas 2-foundations Type). */
+  --text-slide-lead: 400 34px/46px var(--font-body); /* Slide lead paragraph, in `ink-muted`. */
+  --text-slide-body: 400 26px/32px var(--font-body); /* Slide body and graph node names. */
+  --text-lead: 400 clamp(16px, 1.3vw, 19px)/1.55 var(--font-body); /* Web lead paragraph, in `ink-muted`. */
+  --text-body: 400 16px/24px var(--font-body); /* Default copy. */
+  --text-body-strong: 600 16px/24px var(--font-body); /* Inline emphasis, a few words at most. Weight 600 (OU-165). */
+  --text-body-s: 400 14px/20px var(--font-body); /* Captions and helper text: 14px, the floor for any text. Anything people read in full is 16px (`body`). */
+  --text-label: 500 14px/20px var(--font-body); /* Form and control labels, in sentence case (canvas 1-start Shape). Replaces the 1.0 uppercase mono label. */
+}
+.ou-headline-4xl {
+  font-family: var(--font-display);
+  font-size: 118px;
+  line-height: 116px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.ou-headline-3xl {
+  font-family: var(--font-display);
+  font-size: 104px;
+  line-height: 104px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.ou-headline-2xl {
+  font-family: var(--font-display);
+  font-size: 92px;
+  line-height: 96px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.ou-headline-xl {
+  font-family: var(--font-display);
+  font-size: 84px;
+  line-height: 88px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.ou-headline-web {
+  font-family: var(--font-display);
+  font-size: clamp(34px, 4vw, 52px);
+  line-height: 1.04;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+.ou-h1 {
+  font-family: var(--font-display);
+  font-size: 44px;
+  line-height: 48px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.ou-h2 {
+  font-family: var(--font-display);
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.ou-h3 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.ou-h4 {
+  font-family: var(--font-display);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.ou-title-s {
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.ou-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  line-height: 30px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.ou-eyebrow-web {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.ou-caption-mono {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.ou-code {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.ou-mono-s {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.ou-slide-lead {
+  font-family: var(--font-body);
+  font-size: 34px;
+  line-height: 46px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.ou-slide-body {
+  font-family: var(--font-body);
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.ou-lead {
+  font-family: var(--font-body);
+  font-size: clamp(16px, 1.3vw, 19px);
+  line-height: 1.55;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.ou-body {
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.ou-body-strong {
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.ou-body-s {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.ou-label {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.ou-highlight {
+  color: var(--accent);
+}
+.ou-accent {
+  color: var(--accent);
+}
+.ou-muted {
+  color: var(--ink-muted);
+}

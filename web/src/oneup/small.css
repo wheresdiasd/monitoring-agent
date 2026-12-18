@@ -1,0 +1,236 @@
+/* OneUp Tech — small parts (2.0, OU-155): Icon, Point, Steps, Avatar, Icon button, Progress, Hint.
+   Shapes from the canvas "OneUp visual universe": 2-foundations Points and Icons, 3-components Actions,
+   Navigation and PartStates, 5-motion MovePoint. Every value comes from tokens.css. */
+
+/* ---------- Icon ----------
+   Three interface sizes and one display size, all from tokens. 18px is the default; 20px is the cap for anything in
+   the interface; 28px is for feature tiles and empty states only. One fine line: --icon-stroke on the 24-unit grid. */
+.ou-icon { display: inline-block; flex: none; vertical-align: middle; width: var(--icon-md); height: var(--icon-md); stroke-width: var(--icon-stroke); overflow: visible; }
+.ou-icon--sm { width: var(--icon-sm); height: var(--icon-sm); }
+.ou-icon--lg { width: var(--icon-lg); height: var(--icon-lg); }
+/* The display size draws a quarter-unit finer, so a 28px icon carries the same line on screen as a 20px one. */
+.ou-icon--display { width: var(--icon-display); height: var(--icon-display); stroke-width: calc(var(--icon-stroke) - 0.25); }
+/* An icon in a small button overhangs into the padding instead of growing it,
+   so icon-led small buttons keep the same 36px height as text-only ones. */
+.ou-btn--sm > .ou-icon { margin-block: -5px; }
+
+/* ---------- Point ----------
+   Five status shapes that read without colour: dashed ring, ring with a centre, a filled disc with a halo,
+   a filled disc with a tick cut in, and a ring with a mark. Drawn on a 24-unit grid at 16px, or 20px (lg).
+   Every line is 1.5px on screen at both sizes: --ou-point-stroke is that weight in grid units (OU-165). */
+/* --ou-point-ground: the ground a ring is filled with, so lines and stars stop at the ring. Set it on a parent drawn on another surface. */
+.ou-point { --ou-point-ground: var(--bg); --ou-point-stroke: 2.25; display: inline-block; flex: none; width: var(--point-size); height: var(--point-size); overflow: visible; vertical-align: middle; }
+.ou-point--lg { --ou-point-stroke: 1.8; width: var(--point-size-lg); height: var(--point-size-lg); }
+.ou-point__dash { fill: none; stroke: var(--ink-muted); stroke-width: var(--ou-point-stroke); stroke-dasharray: 2.8 3.2; }
+.ou-point__ring { fill: none; stroke: var(--ink); stroke-width: var(--ou-point-stroke); }
+.ou-point__core { fill: var(--ink); }
+.ou-point__halo { fill: var(--accent); opacity: 0.2; }
+
+.ou-point--waiting .ou-point__ring, .ou-point--stop .ou-point__ring, .ou-point--maybe .ou-point__dash { fill: var(--ou-point-ground); }
+/* Happening now: a small lit disc in a faint, blurred halo (no hard ring), under the soft resting glow. Calmer than live. */
+.ou-point--now .ou-point__core { fill: var(--accent); }
+.ou-point--now .ou-point__halo { filter: blur(1.5px); }
+.ou-point--now { filter: drop-shadow(var(--glow-point)); }
+.ou-point--done .ou-point__core { fill: var(--selected); }
+.ou-point__tick { fill: none; stroke: var(--on-selected); stroke-width: var(--ou-point-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.ou-point--attention .ou-point__ring { stroke: var(--accent-2); }
+.ou-point--attention .ou-point__core { fill: var(--accent-2); }
+.ou-point__mark { fill: none; stroke: var(--accent-2); stroke-width: var(--ou-point-stroke); stroke-linecap: round; }
+
+/* In a drawing: start is solid, stop a ring, live green with a glow, maybe dashed. Live is the one light
+   allowed to read a little stronger than happening now (glow-live). */
+.ou-point--live { filter: drop-shadow(var(--glow-live)); }
+.ou-point--live .ou-point__halo { opacity: 0.5; filter: blur(var(--graph-blur-near)); }
+.ou-point--live .ou-point__core { fill: var(--accent-highlight); }
+
+/* Lights breathe while work runs (OU-165). The halo fades up and widens a little, then settles, once every
+   move-breathe. It stays inside glow-scale (1.5x its point): the halo is drawn at r 10-12 on the 24-unit grid and
+   grows at most 12%. Only the halo's opacity and transform move, so the breath runs on the compositor; the glow
+   itself holds still. Add `ou-point--still` (or Point's `still`) to hold a light steady, for a picture or a second
+   light in the same view. */
+.ou-point--now .ou-point__halo, .ou-point--live .ou-point__halo {
+  transform-box: fill-box; transform-origin: center;
+  animation: ou-breathe var(--move-breathe) var(--ease-in-out) infinite;
+}
+.ou-point--now { --ou-breathe-lo: 0.16; --ou-breathe-hi: 0.34; }
+.ou-point--live { --ou-breathe-lo: 0.38; --ou-breathe-hi: 0.68; }
+.ou-point--still .ou-point__halo { animation: none; }
+@keyframes ou-breathe {
+  0%, 100% { opacity: var(--ou-breathe-lo, 0.2); transform: scale(0.94); }
+  50% { opacity: var(--ou-breathe-hi, 0.4); transform: scale(1.12); }
+}
+
+/* ---------- Steps ----------
+   20px points joined by a fine 1.5px line (--ou-steps-line, halfway between stroke-1 and stroke-2). Lines behind
+   the current step are solid accent; lines ahead are dotted. When a step finishes, the solid line runs along to
+   the next point (move-along). A row becomes a column when its own box is narrow (a container query, so it also
+   turns in a phone frame, a side panel or a card). --ou-steps-lead is the label's line height: beside a label the
+   point sits in the middle of the first line. */
+.ou-steps { --ou-steps-pt: var(--point-size-lg); --ou-steps-line: calc((var(--stroke-1) + var(--stroke-2)) / 2); --ou-steps-lead: 24px; --ou-steps-drop: calc((var(--ou-steps-lead) - var(--ou-steps-pt)) / 2); container-type: inline-size; }
+.ou-steps__list { list-style: none; margin: 0; padding: 0; display: grid; }
+.ou-steps__item { position: relative; display: flex; gap: var(--space-3); min-width: 0; }
+.ou-steps__point { position: relative; z-index: 1; }
+.ou-steps__text { display: grid; gap: 2px; min-width: 0; }
+.ou-steps__label { font: var(--text-body); color: var(--ink); }
+.ou-steps__item--not-started .ou-steps__label { color: var(--ink-muted); }
+.ou-steps__detail { font: var(--text-body-s); color: var(--ink-muted); }
+/* Compact: 16px points and label-size names, for a list inside a card or sheet. */
+.ou-steps--sm { --ou-steps-pt: var(--point-size); --ou-steps-lead: 20px; }
+.ou-steps--sm .ou-steps__item { gap: var(--space-2); }
+.ou-steps--sm .ou-steps__label { font: var(--text-label); }
+.ou-steps--column.ou-steps--sm .ou-steps__item { padding-bottom: var(--space-4); }
+
+.ou-steps__line { position: absolute; border: 0 dotted var(--ink-muted); }
+.ou-steps__line::after { content: ""; position: absolute; background: var(--accent); transition: transform var(--move-along) var(--ease-out); }
+
+/* Row */
+.ou-steps--row .ou-steps__list { grid-template-columns: repeat(var(--ou-steps-count, 4), minmax(0, 1fr)); }
+.ou-steps--row .ou-steps__item { flex-direction: column; gap: var(--space-2); padding-right: var(--space-2); }
+.ou-steps--row .ou-steps__line {
+  left: calc(var(--ou-steps-pt) + var(--space-2)); right: var(--space-2);
+  top: calc(var(--ou-steps-pt) / 2 - var(--ou-steps-line) / 2); height: 0; border-top-width: var(--ou-steps-line);
+}
+.ou-steps--row .ou-steps__line::after { left: 0; right: 0; top: calc(-1 * var(--ou-steps-line)); height: var(--ou-steps-line); transform: scaleX(0); transform-origin: left center; }
+.ou-steps--row .ou-steps__line--done::after { transform: scaleX(1); }
+
+/* Column, and a row on a phone */
+.ou-steps--column .ou-steps__list { grid-template-columns: minmax(0, 1fr); }
+.ou-steps--column .ou-steps__item { flex-direction: row; padding-bottom: var(--space-6); }
+.ou-steps--column .ou-steps__item:last-child { padding-bottom: 0; }
+.ou-steps--column .ou-steps__point { margin-top: var(--ou-steps-drop); }
+.ou-steps--column .ou-steps__line {
+  left: calc(var(--ou-steps-pt) / 2 - var(--ou-steps-line) / 2); top: calc(var(--ou-steps-drop) + var(--ou-steps-pt) + var(--space-1)); bottom: calc(var(--space-1) - var(--ou-steps-drop));
+  width: 0; border-left-width: var(--ou-steps-line);
+}
+.ou-steps--column .ou-steps__line::after { top: 0; bottom: 0; left: calc(-1 * var(--ou-steps-line)); width: var(--ou-steps-line); transform: scaleY(0); transform-origin: center top; }
+.ou-steps--column .ou-steps__line--done::after { transform: scaleY(1); }
+
+@container (max-width: 430px) {
+  .ou-steps--row .ou-steps__list { grid-template-columns: minmax(0, 1fr); }
+  .ou-steps--row .ou-steps__item { flex-direction: row; gap: var(--space-3); padding: 0 0 var(--space-6); }
+  .ou-steps--row.ou-steps--sm .ou-steps__item { gap: var(--space-2); }
+  .ou-steps--row .ou-steps__item:last-child { padding-bottom: 0; }
+  .ou-steps--row .ou-steps__point { margin-top: var(--ou-steps-drop); }
+  .ou-steps--row .ou-steps__line {
+    left: calc(var(--ou-steps-pt) / 2 - var(--ou-steps-line) / 2); right: auto; top: calc(var(--ou-steps-drop) + var(--ou-steps-pt) + var(--space-1)); bottom: calc(var(--space-1) - var(--ou-steps-drop));
+    width: 0; height: auto; border-top-width: 0; border-left-width: var(--ou-steps-line);
+  }
+  .ou-steps--row .ou-steps__line::after { top: 0; bottom: 0; right: auto; left: calc(-1 * var(--ou-steps-line)); width: var(--ou-steps-line); height: auto; transform: scaleY(0); transform-origin: center top; }
+  .ou-steps--row .ou-steps__line--done::after { transform: scaleY(1); }
+}
+
+/* ---------- Avatar ----------
+   A person has a paper ring, an agent a green one. Three sizes: 24px (sm), 32px (md, the default), 40px (lg).
+   The ring is 1.5px, the weight of an icon line (icon-stroke). Initials are a mark, sized to the circle. */
+.ou-avatar {
+  --ou-avatar-size: var(--avatar-md); --ou-avatar-ring: calc(var(--icon-stroke) * 1px);
+  display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box; overflow: hidden;
+  width: var(--ou-avatar-size); height: var(--ou-avatar-size);
+  border: var(--ou-avatar-ring) solid var(--ink); border-radius: var(--radius-pill);
+  background: var(--surface-top); color: var(--ink);
+  font: 500 12px/1 var(--font-display); letter-spacing: 0.04em; vertical-align: middle; user-select: none;
+}
+.ou-avatar--agent { border-color: var(--accent); background: var(--bg); }
+.ou-avatar--sm { --ou-avatar-size: var(--avatar-sm); font-size: 10px; letter-spacing: 0.02em; }
+.ou-avatar--lg { --ou-avatar-size: var(--avatar-lg); font-size: 14px; letter-spacing: 0.02em; }
+.ou-avatar__img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-pill); }
+/* The glyph is icon-md (18px) in the default avatar: 14px in sm, 22px in lg, a little over half the circle. */
+.ou-avatar__glyph { flex: none; width: var(--icon-md); height: var(--icon-md); overflow: visible; color: var(--accent); }
+.ou-avatar--sm .ou-avatar__glyph { width: 14px; height: 14px; }
+.ou-avatar--lg .ou-avatar__glyph { width: 22px; height: 22px; }
+.ou-avatar--sm .ou-avatar__glyph path { stroke-width: 1.25; }
+
+/* ---------- Avatar group ----------
+   Overlapping avatars (canvas 3-components Cards, 6-made-with-it Project space). Each one is ringed in the
+   ground colour (stroke-2) so the overlap reads as a cut; set --ou-avatar-ground when the group sits on a panel or card.
+   The overlap is a fifth of the avatar, less the cut: 4px (sm), 6px (md), 8px (lg). */
+.ou-avatar-group {
+  --ou-avatar-ground: var(--bg); --ou-avatar-size: var(--avatar-md); --ou-avatar-overlap: 6px;
+  display: inline-flex; align-items: center; flex: none; vertical-align: middle;
+}
+.ou-avatar-group--sm { --ou-avatar-size: var(--avatar-sm); --ou-avatar-overlap: var(--space-1); }
+.ou-avatar-group--lg { --ou-avatar-size: var(--avatar-lg); --ou-avatar-overlap: var(--space-2); }
+.ou-avatar-group > .ou-avatar, .ou-avatar-group__more { box-shadow: 0 0 0 var(--stroke-2) var(--ou-avatar-ground); }
+.ou-avatar-group > * + * { margin-inline-start: calc(-1 * var(--ou-avatar-overlap)); }
+/* Nudge the initials towards the visible part, away from the next avatar's overlap. */
+.ou-avatar-group > .ou-avatar:not(:last-child) .ou-avatar__initials { margin-inline-end: calc(var(--ou-avatar-overlap) - var(--stroke-2)); }
+.ou-avatar-group__more {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box;
+  min-width: var(--ou-avatar-size); height: var(--ou-avatar-size); padding: 0 6px;
+  border: calc(var(--icon-stroke) * 1px) solid var(--control-border); border-radius: var(--radius-pill);
+  background: var(--surface-top); color: var(--ink); font: 500 12px/1 var(--font-display); letter-spacing: 0.02em; font-variant-numeric: tabular-nums;
+}
+.ou-avatar-group--sm .ou-avatar-group__more { padding: 0 var(--space-1); font-size: 10px; }
+.ou-avatar-group--lg .ou-avatar-group__more { padding: 0 var(--space-2); font-size: 14px; }
+
+/* ---------- Icon button ----------
+   A 36px pill around an 18px icon, variants as Button. The tap area stays 44 × 44 (--target): ::before reaches past
+   the pill on every side. The ring uses input-border so the edge meets 3:1 (WCAG 1.4.11). */
+.ou-icon-btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box;
+  width: calc(var(--target) - var(--space-2)); height: calc(var(--target) - var(--space-2)); padding: 0; margin: 0;
+  border: var(--stroke-1) solid var(--input-border); border-radius: var(--radius-pill);
+  background: transparent; color: var(--ink); font: inherit; cursor: pointer;
+  transition: background-color var(--move-fast) var(--ease-out), border-color var(--move-fast) var(--ease-out), color var(--move-fast) var(--ease-out);
+}
+/* The percentage is the pill's own inner size, so the tap area is --target whatever the pill measures. */
+.ou-icon-btn::before { content: ""; position: absolute; inset: calc((100% - var(--target)) / 2); border-radius: inherit; }
+/* Your own element as the icon is held to the interface cap. */
+.ou-icon-btn > svg, .ou-icon-btn > img { max-width: var(--icon-lg); max-height: var(--icon-lg); }
+.ou-icon-btn:hover { border-color: var(--accent); background: var(--surface); }
+.ou-icon-btn:focus-visible { outline: var(--stroke-3) solid var(--focus); outline-offset: 2px; }
+/* Pressed, as Button: a step down, with a fill. */
+.ou-icon-btn:active { background: var(--surface-top); border-color: var(--accent); transform: translateY(1px); }
+.ou-icon-btn--dark { background: var(--surface-top); color: var(--on-panel); }
+.ou-icon-btn--dark:hover { background: var(--surface-top); }
+.ou-icon-btn--dark:active { background: var(--panel); }
+.ou-icon-btn--primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.ou-icon-btn--primary:hover { background: var(--accent-highlight); border-color: var(--accent-highlight); }
+.ou-icon-btn--primary:active { background: color-mix(in srgb, var(--accent) 85%, var(--bg)); border-color: color-mix(in srgb, var(--accent) 85%, var(--bg)); }
+.ou-icon-btn[aria-pressed="true"], .ou-icon-btn[aria-expanded="true"] { background: var(--selected); color: var(--on-selected); border-color: var(--selected); }
+/* Hover on a selected button keeps the selected fill and takes the accent ring, as the siblings do. */
+.ou-icon-btn[aria-pressed="true"]:hover, .ou-icon-btn[aria-expanded="true"]:hover { border-color: var(--accent); }
+.ou-icon-btn[aria-pressed="true"]:active, .ou-icon-btn[aria-expanded="true"]:active { background: color-mix(in srgb, var(--selected) 85%, var(--bg)); }
+/* In a composer the send button sits the same distance from the pill's end as from its top and bottom
+   (half the room left by the 36px pill, less the composer's own space-1 padding). */
+.ou-composer > .ou-icon-btn { margin-inline-end: calc((var(--field-height) + var(--space-2) - 2 * var(--stroke-1) - var(--target) + var(--space-2)) / 2 - var(--space-1)); }
+/* Off, as Button: no fill, a dashed muted ring, no movement. */
+.ou-icon-btn:disabled, .ou-icon-btn[aria-disabled="true"] { background: transparent; color: var(--ink-muted); border-style: dashed; border-color: var(--line-muted); cursor: not-allowed; transform: none; }
+
+/* ---------- Progress ----------
+   A hairline track in input-border, with a stroke-2 line in accent up to a small lit point (three quarters of
+   point-size). The line spans the full box so it lines up with the text around it; at 0% and 100% the point
+   overhangs the ends by half its width. The point breathes while the work runs and holds still at the end. */
+.ou-progress { --ou-progress-pt: calc(var(--point-size) * 0.75); position: relative; box-sizing: border-box; height: var(--point-size); padding: 0; }
+.ou-progress__track { position: relative; display: block; height: 100%; }
+.ou-progress__track::before, .ou-progress__fill { content: ""; position: absolute; left: 0; border-radius: var(--radius-pill); }
+.ou-progress__track::before { right: 0; top: calc(50% - var(--stroke-1) / 2); height: var(--stroke-1); background: var(--input-border); }
+.ou-progress__fill { top: calc(50% - var(--stroke-2) / 2); height: var(--stroke-2); width: var(--ou-progress, 0%); background: var(--accent); transition: width var(--move-along) var(--ease-out); }
+.ou-progress__point {
+  position: absolute; top: calc(50% - var(--ou-progress-pt) / 2); left: var(--ou-progress, 0%); width: var(--ou-progress-pt); height: var(--ou-progress-pt);
+  transform: translateX(-50%); transition: left var(--move-along) var(--ease-out);
+}
+
+/* ---------- Hint ----------
+   Radix Tooltip content, portalled to the body, so it sets its own type. Rises 8px over move-in. */
+.ou-hint {
+  box-sizing: border-box; z-index: 50;
+  max-width: min(36ch, calc(100vw - 2 * var(--layout-gutter)));
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface-top); color: var(--ink);
+  border: var(--stroke-1) solid var(--input-border); border-radius: var(--radius-field);
+  font: var(--text-body-s);
+}
+.ou-hint[data-state="delayed-open"], .ou-hint[data-state="instant-open"] { animation: ou-hint-rise var(--move-in) var(--ease-out); }
+@keyframes ou-hint-rise {
+  from { opacity: 0; transform: translateY(var(--move-rise)); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Reduced motion: show the finished state. */
+@media (prefers-reduced-motion: reduce) {
+  .ou-steps__line::after, .ou-icon-btn, .ou-progress__fill, .ou-progress__point { transition: none; }
+  .ou-hint[data-state="delayed-open"], .ou-hint[data-state="instant-open"] { animation: none; }
+  /* Lights hold steady at their resting glow. */
+  .ou-point--now .ou-point__halo, .ou-point--live .ou-point__halo { animation: none; }
+}

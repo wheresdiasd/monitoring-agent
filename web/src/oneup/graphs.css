@@ -1,0 +1,255 @@
+/* OneUp Tech — Idea graph (OU-159, refined OU-165). The flat node-and-line drawings: hub, branch, path and timeline
+   (canvas 3-components Constellations, 2-foundations Points, 5-motion MoveLine). Every value comes from tokens.css.
+   `--ou-graph-ground` is the colour behind the drawing, used to hollow out ring points; set it when the graph sits on a panel. */
+
+.ou-graph {
+  --ou-graph-ground: var(--bg);
+  position: relative;
+  container-type: inline-size;
+  color: var(--ink);
+  font: var(--text-body);
+}
+.ou-graph:focus-visible { outline: var(--stroke-3) solid var(--focus); outline-offset: 2px; }
+
+/* ---------- Sizes that do not grow with the drawing (OU-165) ----------
+   The drawing is laid out on an 800-unit grid and stretched to its container, so on its own a point would be 11px
+   in a card and 24px across a page. Points, lines and glows are instead sized in pixels, whatever the width:
+   - `--ou-graph-s` is the drawing's scale, pixels per unit (container width over grid width, as a plain number).
+   - `--ou-graph-e` is the scale points are drawn at. A ring (22 units across its stroke) comes out at `point-size`.
+   - `--ou-graph-line` is the main line's width in pixels.
+   Without `tan(atan2())` the three fall back to 1 and the token, and the drawing scales as a whole, as it did in 2.0. */
+.ou-graph__canvas, .ou-graph__steps {
+  --ou-graph-s: 1;
+  --ou-graph-e: 1;
+  --ou-graph-line: var(--graph-line-width);
+  --ou-graph-avatar: var(--avatar-md);
+}
+@supports (width: calc(1px * tan(atan2(1px, 1px)))) {
+  .ou-graph__canvas {
+    --ou-graph-s: tan(atan2(100cqw, calc(var(--ou-graph-w, 800) * 1px)));
+    --ou-graph-e: tan(atan2(var(--point-size), 22px));
+  }
+  /* A timeline marker is a 28-unit box drawn at `point-size-lg`, which gives its points the same scale. */
+  .ou-graph__steps { --ou-graph-e: tan(atan2(var(--point-size-lg), 28px)); }
+}
+
+/* ---------- Drawn layouts: hub, branch, path ---------- */
+.ou-graph__canvas { position: relative; }
+.ou-graph__svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+.ou-graph__line { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.ou-graph__line--main { stroke: var(--accent); stroke-width: calc(var(--ou-graph-line) / var(--ou-graph-s)); }
+.ou-graph__line--supporting { stroke: var(--line-muted); stroke-width: calc(var(--stroke-1) / var(--ou-graph-s)); }
+.ou-graph__line--not-yet {
+  stroke: var(--line-muted); stroke-width: calc(var(--stroke-1) / var(--ou-graph-s)); stroke-linecap: butt;
+  stroke-dasharray: calc(var(--stroke-2) / var(--ou-graph-s)) calc(var(--space-1) / var(--ou-graph-s));
+}
+/* The main line may glow: a copy of the line under it, as wide as the line and blurred by `graph-blur-near`, so
+   the light is a soft edge on the line, not a band beside it. Never on supporting lines. */
+.ou-graph__glow {
+  fill: none; stroke: var(--accent); stroke-linejoin: round; stroke-linecap: round;
+  stroke-width: calc(var(--ou-graph-line) / var(--ou-graph-s));
+  filter: blur(calc(var(--graph-blur-near) / var(--ou-graph-s))); opacity: 0.45;
+}
+
+/* Points in a drawing (canvas 2-foundations Points). Each point is a group drawn at `--ou-graph-e`, so its size,
+   ring and glow are the same number of pixels in a card and across a page. */
+.ou-graph__node {
+  transform-box: fill-box; transform-origin: center;
+  transform: scale(calc(var(--ou-graph-e) / var(--ou-graph-s)));
+}
+.ou-graph__pt { stroke-width: var(--graph-line-width); }
+.ou-graph__pt--start { fill: var(--ink); stroke: none; }
+.ou-graph__pt--stop { fill: var(--ou-graph-ground); stroke: var(--ink); }
+.ou-graph__pt--live { fill: var(--accent-highlight); stroke: none; }
+/* A light is a blurred disc under its point. At the top of a breath it is 1.5x the point (`glow-scale`): r 15 x 1.2
+   around the live point's 12, r 11.25 x 1.2 around the happening-now point's 9. It rests smaller and fainter.
+   The blur is `graph-blur-mid` for the live point and `graph-blur-near` for happening now, in pixels. */
+.ou-graph__pt-glow, .ou-graph__pt-halo {
+  fill: var(--accent); stroke: none;
+  transform-box: fill-box; transform-origin: center;
+  animation: ou-graph-breathe var(--move-breathe) var(--ease-in-out) infinite;
+}
+.ou-graph__pt-glow { --ou-graph-rest: 0.4; --ou-graph-peak: 0.72; filter: blur(calc(var(--graph-blur-mid) / var(--ou-graph-e))); }
+/* Happening now is the quieter of the two lights: the live point, the result, is the one allowed to read stronger. */
+.ou-graph__pt-halo { --ou-graph-rest: 0.26; --ou-graph-peak: 0.5; filter: blur(calc(var(--graph-blur-near) / var(--ou-graph-e))); }
+@keyframes ou-graph-breathe {
+  0%, 100% { opacity: var(--ou-graph-rest); transform: scale(1); }
+  50% { opacity: var(--ou-graph-peak); transform: scale(1.2); }
+}
+.ou-graph__pt--maybe { fill: var(--ou-graph-ground); stroke: var(--ink-muted); stroke-dasharray: 2.4 3.2; }
+
+/* Status points: each has its own shape, so colour never carries the meaning alone. */
+.ou-graph__pt--not-started { fill: var(--ou-graph-ground); stroke: var(--ink-muted); stroke-dasharray: 2.4 3.2; }
+.ou-graph__pt--waiting { fill: var(--ou-graph-ground); stroke: var(--ink); }
+.ou-graph__pt-dot { fill: var(--ink); }
+.ou-graph__pt--now { fill: var(--accent); stroke: none; }
+.ou-graph__pt--done { fill: var(--selected); stroke: none; }
+.ou-graph__pt-tick { fill: none; stroke: var(--on-selected); stroke-width: var(--graph-line-width); stroke-linecap: round; stroke-linejoin: round; }
+.ou-graph__pt--attention { fill: var(--ou-graph-ground); stroke: var(--accent-2); }
+.ou-graph__pt-mark { stroke: var(--accent-2); stroke-width: var(--graph-line-width); stroke-linecap: round; }
+.ou-graph__pt-mark-dot { fill: var(--accent-2); }
+
+/* Labels are HTML over the drawing, so they keep their size at any width: 16px names and a 17px centre (`h4`) on a
+   wide drawing, 14px names and a 16px centre (`title-s`) under 640px, all 14px under 480px.
+   Each label sits on a ground-coloured halo, so lines never cross the text (canvas: paint-order stroke in `bg`). */
+.ou-graph__label {
+  position: absolute;
+  display: grid; justify-items: center; text-align: center;
+  width: max-content; max-width: 14em;
+  text-wrap: balance;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-tick);
+  background: var(--ou-graph-ground);
+  color: var(--ink);
+  font: var(--text-body);
+  pointer-events: none;
+}
+.ou-graph__label .ou-graph__name { font: var(--text-body); }
+/* A label clears its point by `space-4` from the point's centre: about 8px of air beyond a 16px point. */
+.ou-graph__label--above { transform: translate(-50%, calc(-100% - var(--space-4))); }
+.ou-graph__label--below { transform: translate(-50%, var(--space-4)); }
+.ou-graph__label--strong .ou-graph__name { font-weight: 500; }
+.ou-graph__label--centre .ou-graph__name { font: var(--text-title-s); }
+/* The centre label sits over the hub's lines and the live point's glow, so it has no plate: the letters are knocked
+   out of the drawing by a ground-coloured stroke painted under them (canvas: paint-order stroke in `bg`). A plate
+   would cut the lines short of the point and slice the glow flat. */
+.ou-graph__label--centre {
+  background: transparent;
+  paint-order: stroke fill;
+  -webkit-text-stroke: var(--space-2) var(--ou-graph-ground);
+  /* The component hangs this label from the edge of the centre's point as the grid draws it (`--ou-graph-lift`
+     units, at the drawing's scale); the point is drawn at `--ou-graph-e`, so the difference is taken back here. */
+  margin-top: calc(var(--ou-graph-lift, 0) * (var(--ou-graph-s) - var(--ou-graph-e)) * 1px);
+}
+/* A path's lines always leave a point on the side away from its label (labels hang below the low points and above the
+   high ones), so path labels need no plate. Without one the live point's glow is not sliced flat under its label, and
+   a label pushed in from the edge of the drawing lines its text up with that edge (the poster margin) rather than
+   sitting a plate's padding inside it. */
+.ou-graph--path .ou-graph__label { padding-inline: 0; background: transparent; }
+.ou-graph__label--muted { color: var(--ink-muted); }
+.ou-graph__note { font: var(--text-body-s); color: var(--ink-muted); }
+/* Labels clear half an avatar and a small gap. */
+.ou-graph__label--avatar.ou-graph__label--above { transform: translate(-50%, calc(-100% - var(--ou-graph-avatar) / 2 - var(--space-1))); }
+.ou-graph__label--avatar.ou-graph__label--below { transform: translate(-50%, calc(var(--ou-graph-avatar) / 2 + var(--space-1))); }
+
+/* Avatar nodes (canvas 6-made-with-it Phones, People): a person has a paper ring, an agent a green one,
+   so a reader can always tell which is which. Opaque, so the lines end under them. `avatar-md` (32px) with a
+   hairline ring; `avatar-sm` (24px) in a small multiple, under 320px. The initials are a mark inside a named point, not text to read:
+   the label beside the avatar carries the name. */
+.ou-graph__avatar {
+  position: absolute;
+  display: inline-flex; align-items: center; justify-content: center;
+  box-sizing: border-box;
+  width: var(--ou-graph-avatar); height: var(--ou-graph-avatar);
+  transform: translate(-50%, -50%);
+  border-radius: var(--radius-pill);
+  border: var(--stroke-1) solid var(--ink);
+  background: var(--surface-top);
+  color: var(--ink);
+  font: 500 calc(var(--ou-graph-avatar) * 0.375)/1 var(--font-display); letter-spacing: 0.02em;
+  pointer-events: none;
+}
+.ou-graph__avatar--agent { border-color: var(--accent); background: var(--ou-graph-ground); }
+.ou-graph__agent-mark { display: block; width: 60%; height: 60%; overflow: visible; }
+.ou-graph__agent-line { fill: none; stroke: var(--accent); stroke-width: calc(var(--stroke-1) * 1.5); stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.ou-graph__agent-dot { fill: var(--accent); }
+
+@container (max-width: 640px) {
+  .ou-graph__label .ou-graph__name { font: var(--text-body-s); }
+  .ou-graph__label--strong .ou-graph__name { font-weight: 500; }
+  .ou-graph__label--centre .ou-graph__name { font: var(--text-title-s); }
+}
+
+@container (max-width: 480px) {
+  /* A phone or a small multiple: points step down to four fifths (a 13px ring), the main line to three quarters of
+     `graph-line-width` (1.5px). */
+  @supports (width: calc(1px * tan(atan2(1px, 1px)))) {
+    .ou-graph__canvas {
+      --ou-graph-e: calc(0.8 * tan(atan2(var(--point-size), 22px)));
+      --ou-graph-line: calc(var(--graph-line-width) * 0.75);
+    }
+  }
+  .ou-graph__label { font: var(--text-body-s); max-width: 7em; padding: 0 var(--space-1); }
+  .ou-graph__label .ou-graph__name { font: var(--text-body-s); }
+  .ou-graph__label--strong .ou-graph__name { font-weight: 500; }
+  .ou-graph__label--above { transform: translate(-50%, calc(-100% - var(--space-3))); }
+  .ou-graph__label--below { transform: translate(-50%, var(--space-3)); }
+  .ou-graph__label--centre .ou-graph__name { font: var(--text-label); }
+
+  /* A path this narrow is a small multiple (Section three directions: about 200-350px). Its points and line keep
+     their pixel sizes (above), so nothing falls to a hairline or a speck. The labels keep a full step from the
+     points, the space they hang into above and below the drawing is reserved so they never touch the text around
+     it, and the end label is set regular: the green live point already marks the destination, and a bold word
+     beside a heading reads twice. */
+  .ou-graph--path .ou-graph__canvas { margin-block: var(--space-6); }
+  .ou-graph--path .ou-graph__label--above:not(.ou-graph__label--avatar) { transform: translate(-50%, calc(-100% - var(--space-4))); }
+  .ou-graph--path .ou-graph__label--below:not(.ou-graph__label--avatar) { transform: translate(-50%, var(--space-4)); }
+  .ou-graph--path .ou-graph__label--strong .ou-graph__name { font-weight: 400; }
+}
+
+@container (max-width: 320px) {
+  .ou-graph__canvas { --ou-graph-avatar: var(--avatar-sm); }
+}
+
+/* ---------- On a poster (post, slide, print) ----------
+   A poster is read from further away, so its drawing scales as a whole: points are drawn at the drawing's own scale
+   and the line is `stroke-3` on the grid, as in 2.0. pages.css sets the label in slide body type; the name follows it
+   rather than keeping the web size, so node names read at 26px on a 1080px post or a 1920px slide. The centre keeps
+   its own size. */
+.ou-poster .ou-graph { --graph-line-width: var(--stroke-3); }
+.ou-poster .ou-graph__canvas {
+  --ou-graph-e: var(--ou-graph-s);
+  --ou-graph-line: calc(var(--graph-line-width) * var(--ou-graph-s));
+  --ou-graph-avatar: var(--target);
+}
+.ou-poster .ou-graph__label:not(.ou-graph__label--centre) .ou-graph__name { font-size: inherit; line-height: inherit; }
+/* One size for the start and the stops on a poster; only the live point, the destination, is larger.
+   Hub centres scale their point, so this is limited to the layouts that draw every point at scale 1. */
+.ou-poster :is(.ou-graph--path, .ou-graph--branch) .ou-graph__pt--start { r: 10px; }
+/* A hub's lines leave the centre at shallow angles, so a label under an outer point keeps a wider gap than the
+   poster's 24px: at 24px the main line to a point on the right grazes the top of that point's label (Slide who is involved). */
+.ou-poster .ou-graph--hub .ou-graph__label--below:not(.ou-graph__label--centre, .ou-graph__label--avatar) { transform: translate(-50%, var(--space-8)); }
+
+/* ---------- Timeline ----------
+   The marker is `point-size-lg` (20px) and holds a 16px point, centred on the name's first line. */
+.ou-graph__steps { --ou-graph-row: var(--space-6); list-style: none; margin: 0; padding: 0; display: grid; }
+.ou-graph__step {
+  position: relative;
+  display: grid; grid-template-columns: var(--point-size-lg) minmax(0, 1fr); column-gap: var(--space-3); align-items: start;
+  padding-bottom: var(--space-6);
+}
+.ou-graph__step:last-child { padding-bottom: 0; }
+.ou-graph__marker {
+  display: block; width: var(--point-size-lg); height: var(--point-size-lg); overflow: visible;
+  margin-top: calc((var(--ou-graph-row) - var(--point-size-lg)) / 2);
+}
+.ou-graph__text { display: grid; }
+.ou-graph__step .ou-graph__name { font: var(--text-title-s); }
+.ou-graph__rail {
+  position: absolute;
+  left: calc((var(--point-size-lg) - var(--graph-line-width)) / 2);
+  top: var(--ou-graph-row); bottom: 0;
+  width: 0; border-left: var(--graph-line-width) solid var(--accent);
+  transform-origin: top;
+}
+.ou-graph__rail--supporting { border-left: var(--stroke-1) solid var(--line-muted); left: calc((var(--point-size-lg) - var(--stroke-1)) / 2); }
+.ou-graph__rail--not-yet { border-left: var(--stroke-1) dashed var(--line-muted); left: calc((var(--point-size-lg) - var(--stroke-1)) / 2); }
+
+/* ---------- The main line draws once, on first view (canvas 5-motion MoveLine) ---------- */
+/* `data-draw` is set by the component: pending until the drawing is in view, then run, then done. */
+.ou-graph[data-draw="pending"] path.ou-graph__draw { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.ou-graph[data-draw="run"] path.ou-graph__draw { stroke-dasharray: 1; animation: ou-graph-draw var(--move-draw) var(--ease-out) both; }
+.ou-graph[data-draw="pending"] .ou-graph__rail.ou-graph__draw { transform: scaleY(0); }
+.ou-graph[data-draw="run"] .ou-graph__rail.ou-graph__draw {
+  animation: ou-graph-grow calc(var(--move-draw) / var(--ou-graph-n, 1)) linear both;
+  animation-delay: calc(var(--move-draw) * var(--ou-graph-i, 0) / var(--ou-graph-n, 1));
+}
+@keyframes ou-graph-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ou-graph-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+/* Reduced motion: the finished drawing, and lights held still at their resting size and strength. */
+@media (prefers-reduced-motion: reduce) {
+  .ou-graph .ou-graph__draw { animation: none; stroke-dashoffset: 0; transform: none; }
+  .ou-graph__pt-glow, .ou-graph__pt-halo { animation: none; opacity: var(--ou-graph-rest); }
+}

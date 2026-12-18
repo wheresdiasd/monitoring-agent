@@ -1,0 +1,405 @@
+/* OneUp Tech — messages and navigation (2.0, OU-157): Message, MessageList, PassingMessage, Dialog, Alert, Menu,
+   Tabs, EmptyState, Loading, Breadcrumb, Pagination, SideList. Canvas boards: 3-components Conversation, Feedback,
+   Navigation and PartStates; 5-motion MoveMessage; 7-build-notes Spec. Every value comes from tokens.css.
+   Dialogs, menus and passing messages render in a portal outside `.ou-root`, so they set their own font, colour
+   and focus ring. */
+
+@keyframes ou-rise {
+  from { opacity: 0; transform: translateY(var(--move-rise)); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ou-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Shared focus ring for the parts in this file (portals sit outside `.ou-root`). */
+:is(.ou-tabs__tab, .ou-menu__item, .ou-breadcrumb__link, .ou-pagination__step, .ou-side-list__item, .ou-passing, .ou-passing__close, .ou-dialog, .ou-dialog :is(a, button, input, select, textarea, [tabindex])):focus-visible {
+  outline: var(--stroke-3) solid var(--focus);
+  outline-offset: 2px;
+}
+/* Text fields in a dialog keep the quieter field focus (forms.css), not the ring above. */
+.ou-dialog :is(.ou-input, .ou-select, .ou-textarea):focus-visible { outline: none; }
+
+/* ---------- Message ---------- */
+.ou-message-list { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
+.ou-message-list--framed {
+  background: var(--panel); color: var(--on-panel);
+  border: var(--stroke-1) solid var(--panel-border); border-radius: var(--radius-sheet);
+  padding: var(--space-6);
+}
+
+.ou-message { display: flex; align-items: flex-start; gap: var(--space-3); max-width: 94%; min-width: 0; }
+.ou-message--mine { align-self: flex-end; max-width: 84%; }
+.ou-message--appear { animation: ou-rise var(--move-in) var(--ease-out) both; }
+
+.ou-message__avatar {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: var(--avatar-md); height: var(--avatar-md); box-sizing: border-box;
+  border-radius: var(--radius-pill); border: calc(var(--icon-stroke) * 1px) solid var(--ink);
+  background: var(--surface-top); color: var(--ink);
+  font: 500 12px/1 var(--font-display); letter-spacing: 0.04em; text-transform: uppercase;
+  overflow: hidden;
+  /* Centre the avatar on the bubble's first line, not on the author label above it: skip the 20 px author line and
+     the main gap, then centre on a one-line bubble (two hairlines, 14 px padding twice, a 24 px body line). */
+  margin-top: calc(20px + var(--space-2) + (var(--stroke-1) * 2 + 52px - var(--avatar-md)) / 2);
+}
+.ou-message--agent .ou-message__avatar { border-color: var(--accent); background: var(--bg); color: var(--accent); }
+.ou-message__avatar svg { flex: none; width: var(--icon-md); height: var(--icon-md); }
+.ou-message__avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.ou-message__main { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.ou-message--mine .ou-message__main { align-items: flex-end; }
+.ou-message__author { font: var(--text-mono-s); color: var(--ink-muted); }
+.ou-message__bubble {
+  font: var(--text-body); color: var(--ink);
+  padding: 14px 20px;
+  border: var(--stroke-1) solid var(--panel-border); border-radius: var(--radius-card);
+  /* The tail corner: 6 px on the canvas (Conversation, ProjectSpace), three quarters of radius-tick. */
+  border-top-left-radius: calc(var(--radius-tick) * 0.75);
+  background: var(--surface-top);
+  overflow-wrap: anywhere;
+}
+.ou-message__bubble > :first-child { margin-top: 0; }
+.ou-message__bubble > :last-child { margin-bottom: 0; }
+.ou-message--agent .ou-message__bubble { background: transparent; border-color: var(--control-border); }
+.ou-message--mine .ou-message__bubble { border-radius: var(--radius-card); border-bottom-right-radius: calc(var(--radius-tick) * 0.75); }
+.ou-message__after { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* Sources cite where an answer came from; replies are actions. A source is a quieter chip (tag edge, regular
+   weight, text between ink and muted) so it never reads as one of the reply buttons beside it, yet still reads as
+   live rather than disabled. A link inside `__after` is a source even without the class. */
+.ou-message__source, .ou-message__after > a.ou-btn {
+  border-color: var(--control-border); font-weight: 400; color: color-mix(in srgb, var(--ink) 55%, var(--ink-muted));
+  transition: color var(--move-fast) var(--ease-out), border-color var(--move-fast) var(--ease-out);
+}
+.ou-message__source:hover, .ou-message__after > a.ou-btn:hover { color: var(--ink); border-color: var(--input-border); }
+.ou-message__source:active, .ou-message__after > a.ou-btn:active { border-color: var(--input-border); }
+/* Narrow screens: a smaller frame padding, and the bubble may use the full row, so agent text is not
+   squeezed into a ragged column. */
+@media (max-width: 480px) {
+  .ou-message-list--framed { padding: var(--space-4); }
+  .ou-message { max-width: 100%; }
+  .ou-message--mine { max-width: 92%; }
+}
+
+/* ---------- Passing message (Radix Toast) ---------- */
+.ou-passing-viewport {
+  position: fixed; z-index: 60; bottom: 0; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; gap: var(--space-3);
+  width: min(calc(100vw - 2 * var(--layout-gutter)), calc(var(--layout-max) / 2.5));
+  margin: 0; padding: 0 0 var(--layout-gutter); list-style: none; outline: none;
+}
+.ou-passing {
+  display: flex; align-items: center; gap: 14px;
+  min-height: calc(var(--target) + var(--space-6));
+  padding: var(--space-3) var(--space-3) var(--space-3) 22px; box-sizing: border-box;
+  background: var(--surface-top); color: var(--ink); font-family: var(--font-body);
+  border: var(--stroke-1) solid var(--panel-border); border-radius: var(--radius-pill);
+}
+.ou-passing[data-state="open"] { animation: ou-rise var(--move-in) var(--ease-out) both; }
+.ou-passing[data-state="closed"] { animation: ou-fade var(--move-fast) var(--ease-out) reverse both; }
+.ou-passing[data-swipe="move"] { transform: translateY(var(--radix-toast-swipe-move-y)); }
+.ou-passing[data-swipe="cancel"] { transform: none; transition: transform var(--move-fast) var(--ease-out); }
+.ou-passing[data-swipe="end"] { animation: ou-fade var(--move-fast) var(--ease-out) reverse both; }
+.ou-passing__icon { flex: none; display: inline-flex; color: var(--ink); }
+.ou-passing__text { flex: 1; min-width: 0; margin: 0; font: var(--text-body); color: var(--ink); }
+.ou-passing__action { flex: none; white-space: nowrap; }
+.ou-passing__close {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: var(--target); height: var(--target); padding: 0;
+  /* input-border, not control-border: an icon-only button's edge must meet 3:1 (WCAG 1.4.11), as .ou-icon-btn. */
+  border: var(--stroke-1) solid var(--input-border); border-radius: var(--radius-pill);
+  background: transparent; color: var(--ink); cursor: pointer;
+  transition: border-color var(--move-fast) var(--ease-out);
+}
+.ou-passing__close:hover { border-color: var(--accent); }
+
+/* ---------- Dialog (Radix Dialog) ---------- */
+.ou-dialog-overlay {
+  position: fixed; inset: 0; z-index: 50;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  animation: ou-fade var(--move-in) var(--ease-out) both;
+}
+.ou-dialog {
+  position: fixed; z-index: 51; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  /* 460 px at most (canvas build notes Spec): 0.4 of layout-max, less the phone margins. */
+  width: min(calc(100vw - 2 * var(--layout-gutter)), calc(var(--layout-max) * 0.4));
+  max-height: calc(100vh - 2 * var(--layout-gutter)); overflow: auto; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 18px;
+  padding: var(--space-8);
+  background: var(--surface-top); color: var(--ink); font-family: var(--font-body);
+  border: var(--stroke-1) solid var(--input-border); border-radius: var(--radius-sheet);
+  animation: ou-dialog-in var(--move-in) var(--ease-out) both;
+}
+@keyframes ou-dialog-in {
+  from { opacity: 0; transform: translate(-50%, calc(-50% + var(--move-rise))); }
+  to { opacity: 1; transform: translate(-50%, -50%); }
+}
+.ou-dialog:focus { outline: none; }
+.ou-dialog__title { margin: 0; font: var(--text-h3); letter-spacing: -0.01em; color: var(--ink); }
+.ou-dialog__description { margin: 0; font: var(--text-body); color: var(--ink-muted); }
+.ou-dialog__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+/* ---------- Alert ---------- */
+.ou-alert {
+  display: flex; flex-direction: column; gap: 14px;
+  padding: var(--space-6);
+  background: var(--panel); color: var(--on-panel);
+  border: var(--stroke-1) solid var(--panel-border); border-radius: var(--radius-card);
+}
+.ou-alert--danger { border-color: var(--danger); }
+/* Tone is never icon-only: attention carries a rose leading edge (danger keeps the full rose border), done a green
+   leading edge and a green check. Note stays the plain card. */
+.ou-alert--attention { border-inline-start: var(--stroke-3) solid var(--danger); }
+.ou-alert--done { border-inline-start: var(--stroke-3) solid var(--accent); }
+.ou-alert--done .ou-alert__icon { color: var(--accent); }
+.ou-alert__head { display: flex; align-items: center; gap: var(--space-3); }
+.ou-alert__icon { flex: none; display: inline-flex; color: var(--ink); }
+.ou-alert--danger .ou-alert__icon, .ou-alert--attention .ou-alert__icon { color: var(--danger); }
+.ou-alert__title { margin: 0; font: var(--text-h4); color: var(--ink); }
+.ou-alert__body { font: var(--text-body); color: var(--ink-muted); }
+.ou-alert__body > * { margin: 0; }
+.ou-alert__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+/* ---------- Menu (Radix DropdownMenu) ---------- */
+.ou-menu {
+  z-index: 55; box-sizing: border-box;
+  min-width: calc(var(--target) * 6); max-width: calc(100vw - 2 * var(--layout-gutter));
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 10px;
+  background: var(--surface-top); color: var(--ink); font-family: var(--font-body);
+  border: var(--stroke-1) solid var(--panel-border); border-radius: var(--radius-card);
+  animation: ou-rise var(--move-in) var(--ease-out) both;
+}
+.ou-menu:focus { outline: none; }
+.ou-menu__item {
+  display: flex; align-items: center; gap: var(--space-3);
+  min-height: 46px; padding: var(--space-2) var(--space-4); box-sizing: border-box;
+  border-radius: var(--radius-field);
+  font: 500 16px/20px var(--font-body); color: var(--ink);
+  cursor: pointer; user-select: none; outline: none;
+  transition: background-color var(--move-fast) var(--ease-out), color var(--move-fast) var(--ease-out);
+}
+.ou-menu__item[data-highlighted] { background: var(--surface); }
+.ou-menu__item:active:not([data-off]) { color: var(--accent); }
+.ou-menu__item[data-off] { color: var(--ink-muted); cursor: not-allowed; }
+.ou-menu__icon { flex: none; display: inline-flex; color: var(--ink); }
+.ou-menu__item--danger .ou-menu__icon { color: var(--danger); }
+.ou-menu__item[data-off] .ou-menu__icon { color: var(--ink-muted); }
+.ou-menu__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ou-menu__reason { font: var(--text-body-s); color: var(--ink-muted); }
+.ou-menu__separator { height: var(--stroke-1); margin: var(--space-1) var(--space-2); background: var(--hairline); }
+.ou-menu__group-label { padding: var(--space-2) var(--space-4) var(--space-1); font: var(--text-mono-s); color: var(--ink-muted); }
+
+/* ---------- Tabs (Radix Tabs) ---------- */
+.ou-tabs { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
+.ou-tabs__list {
+  display: inline-flex; align-self: flex-start; gap: 4px; max-width: 100%; box-sizing: border-box;
+  padding: 6px; overflow-x: auto; scrollbar-width: none;
+  border: var(--stroke-1) solid var(--control-border); border-radius: var(--radius-pill);
+}
+.ou-tabs__list[data-orientation="vertical"] { flex-direction: column; border-radius: var(--radius-card); }
+.ou-tabs__tab {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: var(--target); padding: 0 16px;
+  font: 500 16px/1 var(--font-body); color: var(--ink); white-space: nowrap;
+  background: transparent; border: var(--stroke-1) solid transparent; border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: background-color var(--move-fast) var(--ease-out), border-color var(--move-fast) var(--ease-out), color var(--move-fast) var(--ease-out);
+}
+.ou-tabs__tab:hover { border-color: var(--ink); background: var(--surface); }
+.ou-tabs__tab:active:not([data-disabled]) { background: var(--surface); color: var(--accent); }
+.ou-tabs__tab[data-state="active"] { background: var(--selected); color: var(--on-selected); border-color: var(--selected); }
+/* Disabled recedes: no fill, no hover edge, faded text. A fill would read as raised or current. */
+.ou-tabs__tab[data-disabled] { background: transparent; color: var(--ink-muted); border-color: transparent; opacity: 0.6; cursor: not-allowed; }
+/* A horizontal list that scrolls fades the edge it can scroll towards, so a clipped tab reads as "more", not broken.
+   Scroll-driven: with nothing to scroll the timeline is inactive and no mask applies. */
+@property --ou-tabs-fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --ou-tabs-fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes ou-tabs-fade {
+  0% { --ou-tabs-fade-start: 0px; --ou-tabs-fade-end: 40px; }
+  8% { --ou-tabs-fade-start: 40px; }
+  92% { --ou-tabs-fade-end: 40px; }
+  100% { --ou-tabs-fade-start: 40px; --ou-tabs-fade-end: 0px; }
+}
+@supports (animation-timeline: scroll()) {
+  .ou-tabs__list:not([data-orientation="vertical"]) {
+    mask-image: linear-gradient(to right, transparent, #000 var(--ou-tabs-fade-start), #000 calc(100% - var(--ou-tabs-fade-end)), transparent);
+    animation: ou-tabs-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+@media (max-width: 480px) {
+  .ou-tabs__tab { padding: 0 14px; }
+}
+.ou-tabs__panel:focus-visible { outline: var(--stroke-3) solid var(--focus); outline-offset: 2px; border-radius: var(--radius-field); }
+
+/* ---------- Empty state ---------- */
+.ou-empty {
+  display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center;
+  padding: var(--space-8) var(--space-6);
+  background: transparent; color: var(--ink);
+  border: var(--stroke-1) dashed var(--input-border); border-radius: var(--radius-card);
+}
+.ou-empty__art { width: min(100%, calc(var(--target) * 5)); color: var(--ink-muted); }
+.ou-empty__points { display: block; width: 100%; height: auto; overflow: visible; }
+.ou-empty__line { fill: none; stroke: currentColor; stroke-width: 1; stroke-dasharray: 2 6; }
+.ou-empty__point { fill: var(--bg); stroke: currentColor; stroke-width: 2; stroke-dasharray: 2.4 3.2; }
+.ou-empty__title { margin: 0; font: var(--text-h3); letter-spacing: -0.01em; color: var(--ink); }
+.ou-empty__description { margin: 0; font: var(--text-body); color: var(--ink-muted); }
+.ou-empty__action { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
+
+/* ---------- Loading ---------- */
+.ou-loading--skeleton {
+  display: flex; flex-direction: column; gap: var(--space-4);
+  padding: var(--space-6);
+  background: var(--panel); border: var(--stroke-1) solid var(--panel-border); border-radius: var(--radius-card);
+  animation: ou-fade var(--move-in) var(--ease-out) both;
+}
+.ou-loading__head { display: flex; align-items: center; gap: 14px; }
+.ou-loading__avatar { flex: none; width: var(--target); height: var(--target); border-radius: var(--radius-pill); background: var(--surface-top); }
+.ou-loading__head-lines { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.ou-loading__bar { display: block; height: 14px; border-radius: var(--radius-pill); background: var(--surface-top); }
+.ou-loading__bar--title { width: min(100%, 150px); }
+.ou-loading__bar--meta { width: min(64%, 96px); height: 12px; }
+.ou-loading > .ou-loading__bar:nth-last-child(2) { width: 92%; }
+.ou-loading > .ou-loading__bar:last-child { width: 60%; }
+.ou-loading--point { display: inline-flex; align-items: center; gap: 10px; font: var(--text-body-s); color: var(--ink); }
+/* The loading light (OU-165): a 6 px core inside a hairline ring, 16 px across, with a soft glow. While it waits it
+   breathes: the ring opens a little and the glow fades up to its peak and back. Opacity and transform only, so the
+   breath runs on the compositor; the peak glow is a layer that fades in, never a redrawn shadow. */
+.ou-loading__point {
+  position: relative; flex: none; width: var(--point-size); height: var(--point-size);
+  border-radius: var(--radius-pill);
+  background: radial-gradient(circle, var(--accent-highlight) 0, var(--accent) 2.6px, transparent 3.4px);
+  box-shadow: var(--glow-point);
+}
+.ou-loading__point::before, .ou-loading__point::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.ou-loading__point::before {
+  border: var(--stroke-1) solid color-mix(in srgb, var(--accent) 62%, transparent);
+  animation: ou-breathe-ring var(--move-breathe) var(--ease-in-out) infinite;
+}
+.ou-loading__point::after {
+  box-shadow: var(--glow-point-peak); opacity: 0;
+  animation: ou-breathe-peak var(--move-breathe) var(--ease-in-out) infinite;
+}
+@keyframes ou-breathe-ring {
+  0%, 100% { opacity: 0.5; transform: scale(0.84); }
+  50% { opacity: 1; transform: none; }
+}
+@keyframes ou-breathe-peak { 50% { opacity: 1; } }
+
+/* ---------- Streaming and thinking (OU-165) ----------
+   Agent work in progress. Lights breathe over move-breathe, a pass of light crosses the thinking label over
+   move-flow once each breath, and streamed pieces fade in over move-stream. Everything holds still with reduced
+   motion. */
+.ou-message--streaming.ou-message--agent .ou-message__avatar {
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 12%, transparent);
+  animation: ou-breathe-avatar var(--move-breathe) var(--ease-in-out) infinite;
+}
+@keyframes ou-breathe-avatar { 50% { box-shadow: var(--glow-point); } }
+
+.ou-stream__piece { animation: ou-stream-in var(--move-stream) var(--ease-out) both; }
+@keyframes ou-stream-in { from { opacity: 0; filter: blur(3px); } to { opacity: 1; filter: blur(0); } }
+/* The caret: a fine lit point after the last word, breathing while words arrive. It takes no room in the line (a
+   zero-width box, the point drawn beside it), so it never wraps on its own and nothing moves when it leaves. */
+.ou-stream__caret { display: inline-block; position: relative; width: 0; height: 1em; vertical-align: -0.15em; }
+.ou-stream__caret::after {
+  content: ""; position: absolute; left: 0.2em; top: 50%; width: 0.34em; height: 0.34em; margin-top: -0.17em;
+  border-radius: var(--radius-pill); background: var(--accent-highlight);
+  box-shadow: 0 0 0.5em color-mix(in srgb, var(--accent) 55%, transparent);
+  animation: ou-caret var(--move-breathe) var(--ease-in-out) infinite;
+}
+@keyframes ou-caret {
+  0%, 100% { opacity: 0.6; transform: scale(0.88); }
+  50% { opacity: 1; transform: none; }
+}
+
+.ou-thinking {
+  display: inline-flex; align-items: flex-start; gap: 10px; min-width: 0; max-width: 100%; color: var(--ink);
+  animation: ou-fade var(--move-in) var(--ease-out) both;
+}
+/* In a conversation it stands in the agent's column, where the answer will appear. */
+/* Stands in the agent's column: past the 32 px message avatar (avatar-md) and the row gap. */
+.ou-message-list > .ou-thinking { align-self: flex-start; margin-inline-start: calc(var(--avatar-md) + var(--space-3)); }
+/* The light: 8 px, centred on the label's 20 px line. */
+.ou-thinking__light {
+  flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: var(--radius-pill);
+  background: var(--accent-highlight); box-shadow: var(--glow-point);
+  animation: ou-caret var(--move-breathe) var(--ease-in-out) infinite;
+}
+.ou-thinking__text { display: grid; min-width: 0; }
+/* A pass of light across the words: the text is muted ink with a soft, wide band of full ink moving through it.
+   The pass takes move-flow, then the label rests until the breath ends, so the light and the words move together. */
+.ou-thinking__label {
+  font: var(--text-body-s);
+  color: var(--ink-muted);
+  --ou-thinking-half: color-mix(in srgb, var(--ink) 45%, var(--ink-muted));
+  background: linear-gradient(100deg, var(--ink-muted) 28%, var(--ou-thinking-half) 40%, var(--ink) 50%, var(--ou-thinking-half) 60%, var(--ink-muted) 72%);
+  background-size: 300% 100%; background-position: 100% 0;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  animation: ou-stream-in var(--move-in) var(--ease-out) both, ou-thinking-pass var(--move-breathe) var(--ease-in-out) infinite;
+}
+@keyframes ou-thinking-pass { from { background-position: 100% 0; } 58.33%, to { background-position: 0% 0; } }
+/* The detail is quieter than the label at rest: paper at 60%, still above 4.5:1 on bg, panel and raised surfaces. */
+.ou-thinking__detail { font: var(--text-body-s); color: color-mix(in srgb, var(--ink) 60%, transparent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ou-message--streaming.ou-message--agent .ou-message__avatar, .ou-stream__piece, .ou-stream__caret::after, .ou-thinking, .ou-thinking__light { animation: none; }
+  .ou-loading__point::before, .ou-loading__point::after { animation: none; }
+  .ou-thinking__label { animation: none; background: none; -webkit-text-fill-color: currentColor; color: var(--ink); }
+}
+
+/* ---------- Breadcrumb ---------- */
+.ou-breadcrumb__list { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin: 0; padding: 0; list-style: none; font: var(--text-body); color: var(--ink); }
+.ou-breadcrumb__item { display: inline-flex; align-items: center; gap: 10px; min-height: var(--target); }
+.ou-breadcrumb__separator { color: var(--ink-muted); }
+.ou-breadcrumb__link {
+  color: var(--ink); text-decoration: underline; text-decoration-color: var(--input-border);
+  text-decoration-thickness: var(--stroke-1); text-underline-offset: 5px; border-radius: var(--radius-tick);
+  /* A 44 px tall hit area like the tabs and pager steps beside it; the ring and underline stay on the text. */
+  position: relative;
+  transition: text-decoration-color var(--move-fast) var(--ease-out);
+}
+.ou-breadcrumb__link::after { content: ""; position: absolute; inset: 50% 0 auto; height: var(--target); transform: translateY(-50%); }
+.ou-breadcrumb__link:hover { text-decoration-color: var(--accent); }
+.ou-breadcrumb__link:active { color: var(--accent); }
+.ou-breadcrumb__current { color: var(--ink); }
+
+/* ---------- Pagination ---------- */
+.ou-pagination { display: inline-flex; align-items: center; gap: var(--space-3); font: var(--text-body); color: var(--ink); }
+.ou-pagination__step {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: var(--target); height: var(--target); padding: 0; box-sizing: border-box;
+  /* input-border: the icon-only step's edge meets 3:1 (WCAG 1.4.11). Disabled keeps the quieter control-border. */
+  border: var(--stroke-1) solid var(--input-border); border-radius: var(--radius-pill);
+  background: transparent; color: var(--ink); cursor: pointer; text-decoration: none;
+  transition: border-color var(--move-fast) var(--ease-out), background-color var(--move-fast) var(--ease-out);
+}
+.ou-pagination__step:hover { border-color: var(--ink); background: var(--surface); }
+.ou-pagination__step:active:not(:disabled) { background: var(--surface); color: var(--accent); }
+.ou-pagination__step:disabled { background: var(--surface); color: var(--ink-muted); border-color: var(--control-border); cursor: not-allowed; }
+.ou-pagination__status { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ---------- Side list ---------- */
+.ou-side-list__list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ou-side-list__item {
+  display: flex; align-items: center; gap: var(--space-3);
+  min-height: 48px; padding: var(--space-2) 18px; box-sizing: border-box;
+  border-radius: var(--radius-pill);
+  font: 500 16px/20px var(--font-body); color: var(--ink); text-decoration: none;
+  background: transparent;
+  transition: background-color var(--move-fast) var(--ease-out);
+}
+.ou-side-list__item:hover { background: var(--surface); }
+.ou-side-list__item:active { color: var(--accent); }
+.ou-side-list__item--current, .ou-side-list__item[aria-current="page"] { background: var(--surface-top); }
+.ou-side-list__icon { flex: none; display: inline-flex; color: var(--ink); }
+.ou-side-list__count { margin-left: auto; padding-left: var(--space-3); font: var(--text-mono-s); color: var(--ink-muted); }
+
+/* ---------- Reduced motion: show the finished state ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ou-message--appear, .ou-passing, .ou-dialog-overlay, .ou-dialog, .ou-menu, .ou-loading--skeleton, .ou-loading__point { animation: none; }
+  .ou-passing[data-state="closed"], .ou-passing[data-swipe="end"] { animation: none; }
+  .ou-passing__close, .ou-menu__item, .ou-tabs__tab, .ou-breadcrumb__link, .ou-pagination__step, .ou-side-list__item, .ou-passing[data-swipe="cancel"] { transition: none; }
+}
